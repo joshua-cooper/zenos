@@ -9,6 +9,15 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       mkImage = import ./lib { inherit nixpkgs; };
+      laptop = mkImage {
+        id = "zenos";
+        version = "1";
+        swapGiB = 128;
+        modules = [
+          ./os/desktop.nix
+          ./os/framework.nix
+        ];
+      };
       guest = mkImage {
         id = "zen";
         slotGiB = 1;
@@ -19,6 +28,9 @@
     {
       lib = { inherit mkImage; };
       packages.${system} = {
+        default = laptop.payload;
+        signLaptop = laptop.sign;
+        assembleLaptop = laptop.assemble;
         guest = guest.toplevel;
         payload = guest.payload;
         sign = guest.sign;
