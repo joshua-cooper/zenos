@@ -16,8 +16,16 @@ in
     (import ./updates.nix { inherit id; })
     (import ./state.nix { inherit id swapGiB; })
   ];
-  system.image = { inherit id version; };
+  system = {
+    image = { inherit id version; };
+    nixos-init.enable = true;
+    etc.overlay.enable = true;
+    activatable = false;
+    switch.enable = false;
+  };
+  systemd.sysusers.enable = true;
   nix.enable = false;
+  documentation.nixos.enable = false;
   environment.usrbinenv = null;
   boot.loader.grub.enable = false;
   boot.initrd.systemd = {
@@ -56,7 +64,4 @@ in
     "systemd.image_policy=esp=unprotected:usr=signed:root=encrypted+absent:swap=encrypted+absent+unused:home=unprotected+absent:=ignore"
     "systemd.image_filter=usr=${id}_${version}:usr-verity=${id}_${version}_verity:usr-verity-sig=${id}_${version}_verity_sig:root=${id}-root:home=${id}-home:swap=${id}-swap"
   ];
-  system.nixos-init.enable = true;
-  system.etc.overlay.enable = true;
-  systemd.sysusers.enable = true;
 }
