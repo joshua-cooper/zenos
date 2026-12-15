@@ -109,8 +109,8 @@ keep an independently bootable rescue system. Test the signed USB installer
 on a spare target before relying on it. The installer runs offline with
 public keys only.
 
-1. Check for a stable, valid SMBIOS product UUID, UEFI Secure Boot in
-   user mode and TPM 2.0 with a SHA-256 bank. Add the public Secure Boot
+1. Check for a stable SMBIOS product UUID, UEFI Secure Boot in user mode
+   and TPM 2.0 with a SHA-256 bank and `PolicyAuthorizeNV`. Add the public Secure Boot
    certificate (`db.cer` for DER) to the firmware **db** using a supported
    owner enrollment method. Firmware that supports file import can read
    `db.cer` from the root of the USB's writable EFI partition.
@@ -127,6 +127,22 @@ public keys only.
    allow at least 169 GiB total with the default swap size, preferably
    much more for applications and homes.
 
+### Framework Laptop 13 Pro
+
+For [Intel Core Ultra Series 3 firmware](https://resources.frame.work/downloads/laptop-13-pro/intel-core-ultra-3/),
+tap **F2** at power-on. Framework's
+[firmware screen](https://d3t0tbmlie281e.cloudfront.net/igi/framework/VnWwsfRNoESeXIXe.medium)
+shows **Administer Secure Boot → DB Options**. Look for an option to
+append an X.509 certificate. Older [Framework firmware](https://community.frame.work/t/secureboot-setup-mode/14889)
+accepted DER files named `*.cer` under **Enroll Signature**. The exact import
+steps on BIOS 3.04 are unverified. Do not clear or restore the databases
+to try to enable this option. Restoring defaults can lose newer revocations.
+
+ZenOS needs **Enforce Secure Boot** enabled. Use **F12** at power-on for
+the [boot menu](https://guides.frame.work/Guide/NixOS+on+the+Framework+Laptop+13+Pro/780).
+The ordinary NixOS installer's advice to disable Secure Boot does not
+apply to this signed USB.
+
 ### Boot the signed USB image
 
 1. Choose a disposable USB drive larger than the `*-usb.raw` file. In
@@ -136,9 +152,13 @@ public keys only.
    Keep the signing keys on the offline station.
 2. Boot the USB drive from the UEFI boot menu with Secure Boot enabled.
    The installer checks the full image before asking for a destination.
-   Compare the listed disks with your records. An empty destination cancels.
-3. Enter the whole-disk path exactly as shown. The installer checks the
-   TPM bank and measured boot log before offering to erase the disk.
+   Enter **CHECK** at the destination prompt to verify the installer,
+   TPM capabilities and measured boot log without selecting a disk.
+   Press Enter to power off. This cannot test enrollment or the installed
+   boot path. Keep the rescue system available.
+3. Boot the USB again. Compare the listed disks with your records and
+   enter the whole-disk path exactly as shown. An empty destination cancels.
+   The installer repeats the checks before offering to erase the disk.
    Press Enter for 128 GiB of swap or type another whole number of GiB.
    Check the displayed partitions
    and type the exact `ERASE` confirmation only for the intended disk.
