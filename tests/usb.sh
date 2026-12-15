@@ -66,6 +66,9 @@ grep -F 'Confirmation did not match' cancel.log
 test "$(stat -c %b target.raw)" = 0
 dialog install.log "${target[@]}" 'ERASE /dev/vda'
 grep -F 'Installed zen_1 on /dev/vda' install.log
+# Never adopt a stray ESP policy on an unprovisioned disk.
+offset=$(sfdisk --json target.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
+echo broken | mcopy -i "target.raw@@$offset" - ::/loader/pcrlock.json
 boot 2 </dev/null >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
 
@@ -74,6 +77,9 @@ sfdisk --json target.raw >enrolled
 part=$(jq -er '.partitiontable.partitions | map(.name) | index("zen-var") + 1' enrolled)
 sfdisk --part-uuid target.raw "$part" "$(uuidgen)"
 sfdisk --json target.raw >moved
+boot 2 </dev/null >foreign.log 2>&1
+grep -F 'Missing /var for this machine' foreign.log
+sfdisk --json target.raw | cmp moved -
 dialog abort.log "${rebind[@]}" 'Type REBIND' 'ERASE /dev/vda'
 grep -F 'Confirmation did not match' abort.log
 sfdisk --json target.raw | cmp moved -
