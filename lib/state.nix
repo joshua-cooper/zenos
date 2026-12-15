@@ -116,9 +116,6 @@ in
     };
     sockets.systemd-mute-console.wantedBy = [ "sockets.target" ];
     additionalUpstreamUnits = [
-      "initrd-usr-fs.target"
-      "veritysetup-pre.target"
-      "veritysetup.target"
       "systemd-repart.service"
       "systemd-cryptenroll-firstboot.service"
       "systemd-mute-console.socket"
@@ -127,8 +124,6 @@ in
     storePaths = [
       seed
       "${pkgs.util-linux}/bin/blockdev"
-      "${package}/lib/systemd/systemd-veritysetup"
-      "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       "${package}/bin/systemd-repart"
       # cryptenroll loads its passphrase checker at runtime.
       "${pkgs.libpwquality.lib}/lib/libpwquality.so.1"

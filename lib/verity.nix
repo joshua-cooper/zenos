@@ -21,6 +21,10 @@ let
 in
 {
   boot.kernelParams = [
+    # An attached installer can have the same hash-derived partition UUIDs.
+    # Bind both devices to the disk selected by dissection.
+    "rd.systemd.verity_usr_data=/dev/disk/by-designator/usr-verity-data"
+    "rd.systemd.verity_usr_hash=/dev/disk/by-designator/usr-verity"
     # systemd 262 retries without a signature if signed activation fails.
     "dm_verity.require_signatures=1"
     "dm_verity.keyring_unsealed=1"
@@ -28,7 +32,14 @@ in
   ];
   boot.initrd.kernelModules = [ "dm_verity" ];
   boot.initrd.systemd = {
+    additionalUpstreamUnits = [
+      "initrd-usr-fs.target"
+      "veritysetup-pre.target"
+      "veritysetup.target"
+    ];
     storePaths = [
+      "${package}/lib/systemd/systemd-veritysetup"
+      "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       keyctl
       verify
       openssl
