@@ -1,6 +1,17 @@
 installer:
 { lib, pkgs, ... }:
 {
+  # A counted boot with a failed system unit must remain unblessed.
+  systemd.services.test-boot-health = {
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/boot/loader/fail-health";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.coreutils}/bin/false";
+    };
+  };
+  systemd.services.systemd-boot-check-no-failures.unitConfig.FailureAction = "poweroff-force";
+
   # Release two loses the chance to commit until its second good boot.
   systemd.services.systemd-bless-boot.serviceConfig.ExecStartPost =
     "${pkgs.coreutils}/bin/touch /run/defer-commit";
