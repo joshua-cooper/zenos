@@ -232,8 +232,9 @@ can still match after loss of the EFI signature. Before changing the policy
 for an update or resealing, the system checks the installed UKI and both
 boot manager copies against the certificate in the running UKI.
 
-1. [image-update](../lib/update.sh) stages only files from the signed
-   manifest, checks their digests, the image ID, version, PCR key and EFI
+1. [image-update](../lib/update.sh) authenticates the manifest and checks
+   the image ID and version before fetching an update. It stages only files
+   from that verified list and checks their digests, PCR key and EFI
    signatures. It allows the current and candidate UKIs in the TPM policy.
 2. [sysupdate](https://www.freedesktop.org/software/systemd/man/262/systemd-sysupdate.html)
    protects the running `IMAGE_VERSION` with `%A`. It clears the inactive

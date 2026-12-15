@@ -48,7 +48,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/rebind.log` and `usb/recovered.log` | Restore only the machine-specific partition UUID, compare GPTs and boot again |
 | `live/untrusted/*.log` | Secure Boot off, missing TPM, invalid firmware UUID and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
-| `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
+| `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint, check the signed manifest as an unprivileged user and stage B |
 | `reseal.log` and `retired-reseal.log` | Reject an unsigned UKI, restore it, interrupt resealing after enrollment, block updates, retry and deny automatic unlock of the old disk |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |

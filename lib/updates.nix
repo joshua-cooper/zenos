@@ -7,6 +7,7 @@
 }:
 let
   inherit (config.systemd) package;
+  stage = import ./stage.nix { inherit pkgs sizes; };
   pending = "image-pending/${config.system.image.version}";
   verify = "${pkgs.cryptsetup}/bin/veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity --root-hash-file=/run/image/usrhash";
   # An explicit source keeps local releases usable before there is a server.
@@ -53,7 +54,11 @@ in
   boot.initrd.systemd.tmpfiles.settings."image" = {
     "/run/image/db.crt".C.argument = "/db.crt";
     "/run/image/usrhash".C.argument = "/etc/verity.d/usrhash";
-    "/run/image/verity.crt".C.argument = "/etc/verity.d/release.crt";
+    # A user can authenticate update metadata without access to the ESP.
+    "/run/image/verity.crt".C = {
+      argument = "/etc/verity.d/release.crt";
+      mode = "0444";
+    };
     "/run/image/pcr.pem".C.argument = "/.extra/tpm2-pcr-public-key.pem";
     "/run/image/efi/systemd-bootx64.efi.signed".C.argument = "/BOOTX64.EFI";
   };
@@ -118,11 +123,9 @@ in
   environment.systemPackages = [
     (pkgs.writeShellApplication {
       name = "image-update";
-      runtimeInputs = [
-        (import ./stage.nix { inherit pkgs sizes; })
+      runtimeInputs = stage.inputs ++ [
         config.system.build.imagePolicy
         package
-        pkgs.coreutils
         pkgs.diffutils
         pkgs.sbsigntool
         pkgs.util-linux
@@ -132,7 +135,7 @@ in
         current = config.system.image.version;
         sysupdate = "${package}/lib/systemd/systemd-sysupdate";
       };
-      text = builtins.readFile ./update.sh;
+      text = stage.script + builtins.readFile ./update.sh;
     })
   ];
 }

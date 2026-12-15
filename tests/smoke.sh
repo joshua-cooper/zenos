@@ -101,6 +101,7 @@ offset=$(sfdisk --json disk.raw | jq '.partitiontable | .sectorsize * .partition
 esp=disk.raw@@$offset
 mren -i "$esp" ::/loader/swap-gib ::/loader/swap-backup
 boot disk.raw -drive "$media" >install.log 2>&1
+grep -F 'Running zen 1. Signed release 2.' install.log
 grep -F ']: PASS 1 again' install.log
 check_slots
 mren -i "$esp" ::/loader/swap-backup ::/loader/swap-gib

@@ -36,8 +36,10 @@ openssl x509 -in verity.crt -noout -fingerprint -sha256
 | `verity.key` | Sign the root hash and release checksums | `verity.crt`, also needed by the installer |
 
 Archive the public fingerprints independently. Reuse the same keys for
-updates. Key rotation needs a migration plan, including recovery and firmware
-access. Never enroll a VM test key in real firmware.
+updates. Plan key rotation with access to recovery and firmware settings.
+Treat these certificates as pinned keys. In our OVMF tests the boot and
+update checks still passed after the certificates expired. Never rely on
+expiry for revocation or enroll a VM test key in real firmware.
 
 ## Build and sign
 
@@ -247,8 +249,22 @@ apps and containers.
 
 Run from the installed OS with a complete release directory or an HTTPS
 base URL containing the same files. The source can be untrusted. Protect
-the installed trust anchors and the running system. Leave room in `/var/tmp`
-for the entire release. Keep the disk recovery method available.
+the installed trust anchors and the running system.
+
+Check a release without administrator access. For a local source the two
+manifest files must be readable by your account.
+
+```sh
+image-update --check /mnt/releases/zenos-2
+```
+
+This reads only `SHA256SUMS` and `SHA256SUMS.p7s`, authenticates the file
+list and shows the running and offered versions. A server can withhold
+updates or serve an older, valid manifest. Check the expected version.
+
+To install, leave room in `/var/tmp` for the entire release. Keep the disk
+recovery method available. `image-update` checks the manifest again and
+refuses an equal or older version before fetching the payload.
 
 ```sh
 run0 image-update /mnt/releases/zenos-2

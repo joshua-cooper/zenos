@@ -1,19 +1,11 @@
 { pkgs, sizes }:
-pkgs.writeShellApplication {
-  name = "stage-release";
-  runtimeInputs = with pkgs; [
+{
+  inputs = with pkgs; [
     coreutils
     curl
     openssl
   ];
-  text = ''
-    umask 077
-    cert=$(realpath -e -- "''${1:?usage: stage-release CERT SOURCE OUTPUT}")
-    src=''${2:?missing release directory or HTTPS URL}
-    if [[ $src != https://* ]]; then src=$(realpath -e -- "$src"); fi
-    mkdir -- "''${3:?missing output directory}"
-    cd -- "$3"
-
+  script = ''
     fetch() {
       # Bound a response even if its origin ignores the signed manifest.
       local max size
@@ -26,7 +18,7 @@ pkgs.writeShellApplication {
       if [[ $src == https://* ]]; then
         curl --disable --globoff --fail --show-error --silent --location --proto '=https' \
           --max-filesize "$max" --connect-timeout 30 --speed-limit 1024 --speed-time 60 \
-          --output "$1" -- "$src/$1"
+          --output "$staging/$1" -- "$src/$1"
       else
         size=$(stat -c %s -- "$src/$1")
         if [[ ! -f $src/$1 || -L $src/$1 ]] || (( size > max )); then
@@ -34,22 +26,35 @@ pkgs.writeShellApplication {
           exit 1
         fi
         # Bound the read even if a file grows or is replaced after stat.
-        dd if="$src/$1" of="$1" bs=1M count="''${size}B" \
+        dd if="$src/$1" of="$staging/$1" bs=1M count="''${size}B" \
           iflag=fullblock,nofollow,nonblock status=none
       fi
     }
 
-    fetch SHA256SUMS
-    fetch SHA256SUMS.p7s
-    openssl cms -verify -binary -inform DER -in SHA256SUMS.p7s -content SHA256SUMS \
-      -nointern -noverify -certfile "$cert" -out /dev/null
+    # Authenticate the file list once, before deciding whether to download.
+    read_manifest() {
+      local hash file
+      src=''${2:?missing release directory or HTTPS URL}
+      staging=$3
+      mkdir -m 700 -- "$staging"
+      fetch SHA256SUMS
+      fetch SHA256SUMS.p7s
+      openssl cms -verify -binary -inform DER -in "$staging/SHA256SUMS.p7s" \
+        -content "$staging/SHA256SUMS" -nointern -noverify -certfile "$1" -out /dev/null
+
+      artifacts=()
+      while read -r hash file; do
+        [[ $hash =~ ^[0-9a-f]{64}$ && $file =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || exit 1
+        artifacts+=("$file")
+      done < "$staging/SHA256SUMS"
+    }
 
     # Pass only signed files to repart and sysupdate, even if the source
     # directory also contains other releases or changes while we copy it.
-    while read -r hash file; do
-      [[ $hash =~ ^[0-9a-f]{64}$ && $file =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || exit 1
-      fetch "$file"
-    done < SHA256SUMS
-    sha256sum --strict --check SHA256SUMS
+    stage_files() {
+      local file
+      for file in "''${artifacts[@]}"; do fetch "$file"; done
+      (cd "$staging" && sha256sum --strict --check SHA256SUMS)
+    }
   '';
 }

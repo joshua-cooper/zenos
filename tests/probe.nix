@@ -132,6 +132,10 @@
       if test -b /dev/vdb; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
+        # No privileges or payload files are needed to inspect a release.
+        mkdir /run/metadata
+        install -m 0444 /run/update/SHA256SUMS* /run/metadata/
+        setpriv --reuid=65534 --regid=65534 --clear-groups /usr/bin/image-update --check /run/metadata
         if test "${config.system.image.version}" = 3; then
           if /run/current-system/sw/bin/image-update /run/update; then exit 1; fi
           touch /run/test-reset

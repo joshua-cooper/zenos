@@ -5,36 +5,42 @@
   swapGiB,
 }:
 let
-  runtimeInputs = with pkgs; [
-    (import ./stage.nix {
-      inherit pkgs;
-      inherit (layout) sizes;
-    })
-    systemd
-    coreutils
-    dosfstools
-    mtools
-  ];
+  stage = import ./stage.nix {
+    inherit pkgs;
+    inherit (layout) sizes;
+  };
+  runtimeInputs =
+    with pkgs;
+    stage.inputs
+    ++ [
+      systemd
+      dosfstools
+      mtools
+    ];
   runtimeEnv = {
     inherit release;
     layout = layout.disk;
   };
-  prepare = builtins.readFile ./write-image.sh + ''
-    prepare_release() {
-        if (( $# == 4 )) && ! [[ $4 =~ ^[1-9][0-9]{0,4}$ ]]; then
-            echo "Expected a swap size in GiB from 1 to 99999" >&2
-            exit 1
-        fi
-        work=$(mktemp -d)
-        trap 'rm -rf "$work"' EXIT
-        stage-release "$1" "$2" "$work/release"
-        cd "$work"
-        copy_efi release esp
-        mkdir esp/loader
-        echo 'editor no' > esp/loader/loader.conf
-        if (( $# == 4 )); then echo "$4" > esp/loader/swap-gib; fi
-    }
-  '';
+  prepare =
+    stage.script
+    + builtins.readFile ./write-image.sh
+    + ''
+      prepare_release() {
+          if (( $# == 4 )) && ! [[ $4 =~ ^[1-9][0-9]{0,4}$ ]]; then
+              echo "Expected a swap size in GiB from 1 to 99999" >&2
+              exit 1
+          fi
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          read_manifest "$1" "$2" "$work/release"
+          stage_files
+          cd "$work"
+          copy_efi release esp
+          mkdir esp/loader
+          echo 'editor no' > esp/loader/loader.conf
+          if (( $# == 4 )); then echo "$4" > esp/loader/swap-gib; fi
+      }
+    '';
 in
 {
   assemble = pkgs.writeShellApplication {
