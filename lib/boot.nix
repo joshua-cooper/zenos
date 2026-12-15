@@ -48,9 +48,13 @@ in
   networking.hostName = lib.mkDefault "";
   services.resolved.enable = lib.mkDefault true;
   documentation.nixos.enable = false;
+  environment.binsh = lib.mkForce null;
   environment.usrbinenv = null;
-  # Match sysusers' password database location for lckpwdf(3) callers.
-  environment.etc.".pwd.lock".source = "/var/lib/nixos/etc/.pwd.lock";
+  # nspawn opens this lock with O_NOFOLLOW. Bind sysusers' lock file.
+  environment.etc.".pwd.lock" = {
+    text = "";
+    mode = "0600";
+  };
   # The upstream rules also try to create directories in read-only /etc.
   environment.etc."tmpfiles.d/credstore.conf".text = ''
     z /run/credstore 0700 root root
@@ -62,6 +66,7 @@ in
     mounts = [
       (bind "/usr/nix" "/nix" "bind,ro" "sysroot-usr.mount")
       (bind "/var/lib/nixos/machine-id" "/etc/machine-id" "bind" "sysroot-etc.mount")
+      (bind "/var/lib/nixos/etc/.pwd.lock" "/etc/.pwd.lock" "bind" "sysroot-etc.mount")
     ];
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;

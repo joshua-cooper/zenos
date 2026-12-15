@@ -33,6 +33,7 @@ let
     set -e
     echo uninitialized > /run/repart/machine-id
     umask 077
+    : > /run/repart/pwd.lock
     exec ${pkgs.openssl}/bin/openssl rand -out /run/repart/swap.key 64
   '';
 in
@@ -113,8 +114,10 @@ in
           Weight = 1000;
           CopyFiles = [
             "/machine-id:/var/lib/nixos/machine-id"
+            "/pwd.lock:/var/lib/nixos/etc/.pwd.lock"
             "/swap.key:${swapKey}"
           ];
+          MakeSymlinks = "/bin:usr/bin";
           MakeDirectories = "/var/log/journal";
         }
       );
