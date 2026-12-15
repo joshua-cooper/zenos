@@ -309,6 +309,12 @@ replaces TPM slots and retires the old policy on the same TPM. Protect a
 replaced TPM and old disk backups together. Resealing cannot recover a
 missing disk key or a lost home password.
 
+If resealing stops partway through, keep the firmware settings unchanged,
+resolve the reported error and run `run0 image-reseal` again. You may
+need the disk recovery secret again. Leave both policy files in
+`/var/lib/systemd` in place. Updates and factory reset stay blocked until
+resealing finishes. Keep older disk backups secure throughout this window.
+
 ### Recover after a motherboard replacement
 
 If the firmware product UUID changed, the installed OS will no longer

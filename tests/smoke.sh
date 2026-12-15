@@ -88,6 +88,7 @@ grep -F ']: PASS 1 first' first.log
 cp --reflink=auto disk.raw before-reseal.raw
 boot disk.raw >reseal.log 2>&1
 grep -F 'Cannot verify installed EFI file /boot/EFI/Linux/zen_1.efi' reseal.log
+grep -F 'Finish image-reseal before updating or resetting' reseal.log
 grep -F ']: PASS reseal' reseal.log
 grep -F 'Removed NV index' reseal.log
 grep -F ']: PASS 1 again' reseal.log

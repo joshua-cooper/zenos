@@ -41,7 +41,21 @@ in
       mount --bind /run/unsigned.efi "$uki"
       if ${config.system.build.imagePolicy}/bin/image-policy; then exit 1; fi
       umount "$uki"
-      PASSWORD=$(cat /var/lib/test-recovery) /usr/bin/image-reseal
+
+      # Lose the retirement copy after enrollment, then retry on the
+      # same NV index. No update can commit while both policies exist.
+      reseal() { PASSWORD=$(cat /var/lib/test-recovery) /usr/bin/image-reseal; }
+      policy=/var/lib/systemd/pcrlock.json
+      cp "$policy" /run/original.json
+      ln -s /dev/full /run/image/retiring.json
+      if reseal; then exit 1; fi
+      rm /run/image/retiring.json
+      cmp /run/original.json "$policy"
+      if ${config.system.build.imagePolicy}/bin/image-policy; then exit 1; fi
+      cp "$policy.next" /run/staged.json
+      reseal
+      cmp /run/staged.json "$policy"
+      test ! -e "$policy.next"
       rm /var/lib/test-recovery
       echo "PASS reseal"
     fi

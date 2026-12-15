@@ -49,7 +49,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `live/untrusted/*.log` | Secure Boot off, missing TPM, invalid firmware UUID and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
 | `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
-| `reseal.log` and `retired-reseal.log` | Reject an unsigned UKI, restore it, enroll a TPM slot with a temporary recovery password and deny automatic unlock of the old disk |
+| `reseal.log` and `retired-reseal.log` | Reject an unsigned UKI, restore it, interrupt resealing after enrollment, block updates, retry and deny automatic unlock of the old disk |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
 | `repair.log` and `incomplete.log` | Restage B, alter data outside its header and check the full scan prevents blessing and preserves the TPM policy |

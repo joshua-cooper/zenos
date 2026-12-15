@@ -256,12 +256,16 @@ boot manager copies against the certificate in the running UKI.
    full scan before finishing an interrupted commit. Ordinary boots keep
    on-demand verity checks.
 
-Replacing a TPM slot in a LUKS header leaves older copies of the header
-usable with their original TPM policy. On the same TPM, `image-reseal`
-retires the previous NV index after enrolling its replacement. It uses
-the saved policy in encrypted state to identify the index. A different
-storage root key indicates a different TPM or a TPM clear. In that case
-the previous TPM and any matching backups need separate protection.
+Replacing a TPM slot leaves older LUKS headers usable with their original
+policy. `image-reseal` keeps both policies in encrypted state until it
+has enrolled the new slot, published the new policy and retired the
+previous NV index. Updates and reset wait for this to finish. A retry
+reuses the staged index. If retirement reports an error, the command
+checks the [TPM's list of NV indices](https://tpm2-tools.readthedocs.io/en/latest/man/tpm2_getcap.1/)
+in case removal succeeded just before an interruption. It requires the
+new index to be present and the old one absent. A different storage root
+key indicates a different TPM or a TPM clear. In that case it skips
+retirement. Protect the previous TPM and matching backups separately.
 
 The running system's [factory reset](https://systemd.io/FACTORY_RESET/)
 retires the installation's policy when the reset request is pending and

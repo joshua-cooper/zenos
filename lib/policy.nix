@@ -6,6 +6,7 @@ let
   pcrlock = "${package}/lib/systemd/systemd-pcrlock";
   makePolicy = config.system.build.imagePcrlock;
   saved = "/var/lib/systemd/pcrlock.json";
+  pending = "${saved}.next";
   reset = "${package}/lib/systemd/systemd-factory-reset";
   # UKI measurements do not cover the Authenticode signature. Check the
   # counted filename before blessing and the stable name after the rename.
@@ -26,7 +27,7 @@ let
     export SYSTEMD_XBOOTLDR_PATH=/run/image
     for delay in 0 1 2; do
       ${pkgs.coreutils}/bin/sleep "$delay"
-      ${pkgs.coreutils}/bin/cp "$1" /run/image/retiring.json
+      ${pkgs.coreutils}/bin/cp -T "$1" /run/image/retiring.json
       if ${pcrlock} --policy=/run/image/retiring.json remove-policy; then exit 0; fi
     done
     exit 1
@@ -38,17 +39,24 @@ let
     ${pkgs.coreutils}/bin/sync -f "$1"
   '';
   # /var holds the original policy. Publish a copy for use before unlock.
-  publishSaved = ''
-    ${publish} /boot ${saved}
-    ${pkgs.coreutils}/bin/cp ${saved} /run/systemd/pcrlock.json
+  publishPolicy = file: ''
+    ${publish} /boot ${file}
+    ${pkgs.coreutils}/bin/cp ${file} /run/systemd/pcrlock.json
+  '';
+  checkPolicy = ''
+    if test -e ${pending}; then
+      echo "Finish image-reseal before updating or resetting." >&2
+      exit 1
+    fi
+    ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
   '';
   policy = pkgs.writeShellScriptBin "image-policy" ''
     set -eu
-    ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
+    ${checkPolicy}
     ${pkgs.diffutils}/bin/cmp ${saved} /boot/loader/pcrlock.json
     ${verifyEFI} ${current}
     ${makePolicy} /boot ${saved} ${current} "$@"
-    ${publishSaved}
+    ${publishPolicy saved}
   '';
 in
 {
@@ -85,7 +93,7 @@ in
         status=0
         ${reset} status || status=$?
         test "$status" = 11 # Reset is pending for the next boot.
-        ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
+        ${checkPolicy}
         exec ${retire} ${saved}
       '';
       postStop = ''
@@ -112,27 +120,31 @@ in
         test "$(bootctl --print-esp-path)" = /boot
         ${verifyEFI} ${current}
 
-        # Stage a fresh NV policy. A replacement TPM cannot authorize
-        # changes to the previous one. Retain all non-TPM recovery slots.
-        dir=$(mktemp -d /var/lib/systemd/reseal.XXXXXX)
-        trap 'rm -rf "$dir"' EXIT
-        export SYSTEMD_XBOOTLDR_PATH="$dir"
-        cp ${saved} "$dir/old.json"
-        ${makePolicy} /boot "$dir/pcrlock.json" ${current}
-        if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
-          --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/var-luks; then
-          ${retire} "$dir/pcrlock.json"
-          exit 1
-        fi
-        mv -T "$dir/pcrlock.json" ${saved}
+        # Keep both policies until retirement succeeds. On retry, pcrlock
+        # reuses the staged index and cryptenroll recognizes its key slot.
+        if test -e ${pending}; then echo "Resuming interrupted TPM enrollment."; fi
+        old=$(jq -er .nvIndex ${saved})
+        ${makePolicy} /boot ${pending} ${current}
         sync -f /var
-        ${publishSaved}
-        # Old LUKS headers still reference the old NV index. Retire it
-        # only when the storage root key identifies the same TPM.
-        if jq -se '.[0].srkHandle == .[1].srkHandle and .[0].nvIndex != .[1].nvIndex' \
-          "$dir/old.json" ${saved} >/dev/null; then
-          ${retire} "$dir/old.json"
+        new=$(jq -er .nvIndex ${pending})
+        sameTPM=$(jq -s '.[0].srkHandle == .[1].srkHandle' ${saved} ${pending})
+        systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
+          --tpm2-pcrlock=${pending} --wipe-slot=tpm2 /dev/disk/by-designator/var-luks
+        ${publishPolicy pending}
+
+        # Old LUKS headers still reference the previous index. A power
+        # cut can land between its removal and the final rename below.
+        if [[ $sameTPM == true && $old != "$new" ]] && ! ${retire} ${saved}; then
+          ${pkgs.tpm2-tools}/bin/tpm2_getcap -T device:/dev/tpmrm0 handles-nv-index |
+            ${pkgs.gawk}/bin/awk -v old="$old" -v new="$new" '
+              !/^- 0x[[:xdigit:]]+$/ { invalid = 1 }
+              { present[strtonum($2)] = 1 }
+              END { exit invalid || old in present || !(new in present) }
+            '
         fi
+        mv -T ${pending} ${saved}
+        sync -f /var
+        echo "TPM enrollment complete. Verify automatic unlock on a cold boot."
       '';
     })
   ];
