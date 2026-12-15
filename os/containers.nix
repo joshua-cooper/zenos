@@ -12,6 +12,11 @@ let
     export LD_LIBRARY_PATH=${package}/lib
     exec ${config.security.pam.package}/bin/unix_chkpwd "$@"
   '';
+  # The default PAM search directory only contains Linux-PAM modules.
+  login = pkgs.concatText "login" [
+    "${package}/share/factory/etc/pam.d/other"
+    (pkgs.writeText "session" "session required ${package}/lib/security/pam_systemd.so\n")
+  ];
   # Give a volatile container the vendor defaults, never the host's
   # live /etc, user database or hardware-specific units.
   defaults = pkgs.linkFarm "volatile-defaults" {
@@ -33,6 +38,8 @@ let
     "sysusers.d/nscd.conf" = pkgs.writeText "nscd.conf" "u nscd -";
     "tmpfiles.d/volatile.conf" = pkgs.writeText "volatile.conf" ''
       L /etc/dbus-1 - - - - ${bus}
+      L /etc/pam.d/login - - - - ${login}
+      L /etc/pam.d/systemd-user - - - - ${login}
       L /etc/zoneinfo - - - - ${pkgs.tzdata}/share/zoneinfo
       L /run/wrappers/bin/unix_chkpwd - - - - ${checkPassword}
       L /run/current-system/sw - - - - /usr
