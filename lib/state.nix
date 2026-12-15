@@ -2,6 +2,12 @@
 { config, pkgs, ... }:
 let
   inherit (config.boot.initrd.systemd) package;
+  # Delay unlocking until the authenticated usr mount is available.
+  afterUsr = {
+    overrideStrategy = "asDropin";
+    requires = [ "sysusr-usr.mount" ];
+    after = [ "sysusr-usr.mount" ];
+  };
   state = type: format: extra: {
     Partition = {
       Type = type;
@@ -26,6 +32,8 @@ in
     ];
   };
   boot.initrd.systemd = {
+    services."systemd-cryptsetup@root" = afterUsr;
+    services."systemd-cryptsetup@swap" = afterUsr;
     tpm2.enable = true;
     contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
@@ -76,7 +84,7 @@ in
         ""
         (builtins.concatStringsSep " " [
           "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d"
-          "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11"
+          "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])
       ];
