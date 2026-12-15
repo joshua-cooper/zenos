@@ -34,7 +34,7 @@ pkgs.writeShellApplication {
     hash=$(cat ${payload}/usrhash)
     systemd-repart --offline=yes --dry-run=no --definitions=${payload.definitions} \
       --join-signature="$hash:$work/hash.p7s" --certificate="$keys/verity.crt" \
-      --split=yes --json=short "${release}.raw" > partitions.json
+      --split=yes --json=short "${release}.raw" > /dev/null
     veritysetup verify ${release}.usr-x86-64.*.raw ${release}.usr-x86-64-verity.*.raw "$hash"
 
     # Authenticate the verity trust anchor as part of the UKI.
@@ -53,6 +53,6 @@ pkgs.writeShellApplication {
       ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi
     sbverify --cert "$keys/db.crt" "${release}.efi"
     sbverify --cert "$keys/db.crt" BOOTX64.EFI
-    mv ${release}.usr-*.raw ${release}.efi BOOTX64.EFI partitions.json "$dest/"
+    mv ${release}.usr-*.raw ${release}.efi BOOTX64.EFI "$dest/"
   '';
 }

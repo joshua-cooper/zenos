@@ -6,6 +6,11 @@
   swapGiB ? 4,
   slotGiB ? 12,
 }:
+assert builtins.match "[a-z][a-z0-9-]*" id != null;
+assert builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
+assert builtins.stringLength "${id}_${version}_verity_sig" <= 36;
+assert builtins.isInt swapGiB && swapGiB > 0;
+assert builtins.isInt slotGiB && slotGiB > 0;
 let
   system = "x86_64-linux";
   machine = nixpkgs.lib.nixosSystem {

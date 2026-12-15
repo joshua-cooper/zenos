@@ -17,7 +17,7 @@ SizeMaxBytes=1G
 EOF_ESP
 
 slot() {
-    local order=$1 type=$2 size=$3 files uuid
+    local order=$1 type=$2 size=$3 suffix=$4 files uuid
     files=("$release/$name.$type."*.raw)
     test "${#files[@]}" = 1 && test -f "${files[0]}" || exit 1
     uuid=${files[0]%.raw}
@@ -31,7 +31,7 @@ Type=$type
 SizeMinBytes=$size
 SizeMaxBytes=$size
 ReadOnly=yes
-Label=$(jq -er --arg type "$type" '.[] | select(.type == $type).label' "$release/partitions.json")
+Label=$name$suffix
 UUID=$uuid
 CopyBlocks=/$type.raw
 EOF_A
@@ -44,9 +44,9 @@ Label=_empty
 EOF_B
     if [[ $type != *-sig ]]; then echo NoAuto=yes >> "definitions/3$order-$type.conf"; fi
 }
-slot 0 usr-x86-64 "${slotGiB}G"
-slot 1 usr-x86-64-verity "$((slotGiB * 16))M"
-slot 2 usr-x86-64-verity-sig 16K
+slot 0 usr-x86-64 "${slotGiB}G" ""
+slot 1 usr-x86-64-verity "$((slotGiB * 16))M" _verity
+slot 2 usr-x86-64-verity-sig 16K _verity_sig
 
 TMPDIR="$work" systemd-repart --definitions="$work/definitions" --root="$work" --size=auto \
     --offline=yes --dry-run=no --empty=create --seed=random "$image"

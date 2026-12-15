@@ -9,7 +9,6 @@ pkgs.writeShellApplication {
   runtimeInputs = with pkgs; [
     systemd
     coreutils
-    jq
     dosfstools
     mtools
   ];
