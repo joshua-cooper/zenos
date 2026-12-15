@@ -1,1 +1,8 @@
 /result*
+/signer
+/keys/
+/release/
+*.key
+*.p12
+*.pfx
+*.raw
