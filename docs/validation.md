@@ -33,9 +33,10 @@ The exit status is authoritative. Some guests fail deliberately.
 | `rejected.log` | Last of several negative tests for manifest, size and checksum verification |
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
+| `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
 | `usb/install.log` and `usb/first.log` | Install and boot with an enlarged USB drive still attached, including duplicate partition UUIDs |
 | `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
-| `live/installer.log` | Reject a busy target, incorrect confirmation and invalid swap size, then install with 2 GiB of swap |
+| `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
 | `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |

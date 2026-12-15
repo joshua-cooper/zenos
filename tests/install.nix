@@ -18,6 +18,7 @@ installer:
       umount /run/old
       if install_disk /dev/vdc <<< 'ERASE /dev/vdb'; then exit 1; fi
       if install_disk /dev/vdc 0 <<< 'ERASE /dev/vdc'; then exit 1; fi
+      if install_disk /dev/vdc 10 <<< 'ERASE /dev/vdc'; then exit 1; fi
       install_disk /dev/vdc 2 <<< 'ERASE /dev/vdc'
       echo 'PASS installer'
       systemctl --no-block poweroff

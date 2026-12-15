@@ -18,7 +18,7 @@ ukify inspect ../release/zen_1.efi --json=short |
 # on first boot, when both disks have identical /usr UUIDs.
 cp --reflink=auto ../usb.raw disk.raw
 truncate -s 4G disk.raw
-truncate -s 16G target.raw
+truncate -s 9G target.raw
 boot() {
   timeout -k 5 2m bash "$tests/boot.sh" "$firmware/OVMF_CODE.fd" \
     -m 4096 -smp 2 -nic none -display none -no-reboot \
@@ -53,6 +53,10 @@ python3 "$tests/tamper.py" zen_1 8388608
 
 dialog source.log 'Destination disk' /dev/sda
 grep -F 'Expected an unused' source.log
+# Exercise the exact capacity the installer claims is enough.
+dialog small.log 'Destination disk' /dev/vda 'Swap in GiB' 2
+grep -F 'Disk too small' small.log
+truncate -s "$(grep -oE '[0-9]+ bytes' small.log | cut -d' ' -f1)" target.raw
 target=('Destination disk' /dev/vda 'Swap in GiB' 2 'Type ERASE')
 dialog cancel.log "${target[@]}" 'ERASE /dev/sda'
 grep -F 'Confirmation did not match' cancel.log

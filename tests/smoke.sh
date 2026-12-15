@@ -63,6 +63,7 @@ mkdir live
     -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
   grep -F 'Expected an unused' installer.log
   grep -F 'Expected a swap size' installer.log
+  grep -F 'Disk too small' installer.log
   grep -F ']: PASS installer' installer.log
 )
 
