@@ -5,6 +5,7 @@
 }:
 { pkgs, ... }:
 {
+  imports = [ (import ./state.nix { inherit id swapGiB; }) ];
   system.image = { inherit id version; };
   nix.enable = false;
   boot.loader.grub.enable = false;
@@ -17,6 +18,7 @@
         type = "none";
         options = "bind,ro";
         requiredBy = [ "initrd-fs.target" ];
+        before = [ "initrd-fs.target" ];
         requires = [ "sysroot-usr.mount" ];
         after = [ "sysroot-usr.mount" ];
         unitConfig.DefaultDependencies = false;
