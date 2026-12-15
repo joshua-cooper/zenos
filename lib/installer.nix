@@ -75,6 +75,8 @@ let
             jq
           ];
           extraBin = {
+            mcopy = "${pkgs.mtools}/bin/mcopy";
+            cmp = "${pkgs.diffutils}/bin/cmp";
             systemd-id128 = "${config.boot.initrd.systemd.package}/bin/systemd-id128";
             veritysetup = "${pkgs.cryptsetup}/bin/veritysetup";
             systemd-repart = "${config.boot.initrd.systemd.package}/bin/systemd-repart";

@@ -15,7 +15,7 @@ with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 | [Offline signing](../lib/sign.nix) | Payload and private keys | Joined signature, split partitions, signed UKI and boot manager, signed manifest, optional USB image |
 | [USB installation](../lib/installer.nix) | Signed installer, verified USB partitions, unused disk | New ESP, populated A and empty B |
 | [Assembly](../lib/layout.nix) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
-| [Installation](../lib/install.nix) | Assembled image, unused disk | Partitions copied with room for machine state |
+| [Live Linux installation](../lib/assemble.nix) | Verified release, public certificate, unused disk | Same layout with room for machine state |
 | [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted `/var` and swap, home pool, local identity |
 | [Update](../lib/updates.nix) | Verified newer release | Inactive slot and counted boot entry, then a TPM policy commit |
 
@@ -27,13 +27,15 @@ randomness is generated during assembly or provisioning.
 
 The optional USB image has a 260 MiB ESP with an installer UKI at the
 UEFI fallback path. Its other partitions hold just one compact release.
-The installer UKI carries the signed target EFI files, its own initrd
-and the public trust material. It shares the host kernel, early microcode
+The installer UKI carries the signed target EFI files, signature partition,
+its own initrd and public trust material. It shares the host kernel, early microcode
 and verity checks. It has no PCR 11 signature authorizing state unlock.
 An explicit [repart layout](../lib/layout.nix) uses
 [`CopyBlocks=auto`](https://www.freedesktop.org/software/systemd/man/262/repart.d.html)
 to copy the authenticated release from the boot disk. It verifies the
-source before disk selection and reads the destination back after writing.
+source before disk selection. Both installers [read the target back](../lib/target.sh)
+after writing. They compare every boot file and the signature partition
+with trusted copies and verify the data and tree against the signed hash.
 No installation code runs during ordinary boots.
 
 ### Laptop layout

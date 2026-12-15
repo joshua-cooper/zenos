@@ -37,21 +37,20 @@ let
     inherit pkgs release;
     inherit payload layout;
   };
-  assemble = import ./assemble.nix { inherit pkgs release layout; };
-  install = import ./install.nix {
-    inherit pkgs assemble swapGiB;
-    inherit (layout) sizes;
+  disk = import ./assemble.nix {
+    inherit pkgs release;
+    inherit layout swapGiB;
   };
 in
 pkgs.symlinkJoin {
   name = "${id}-${version}";
   paths = [
     sign
-    assemble
-    install
+    disk.assemble
+    disk.install
   ];
   passthru = {
-    inherit machine payload;
-    inherit sign assemble install;
+    inherit machine payload sign;
+    inherit (disk) assemble install;
   };
 }

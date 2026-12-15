@@ -46,3 +46,23 @@ confirm_install() {
     printf 'All data on %s will be lost. Swap will be %s GiB.\n' "$disk" "$swap"
     confirm_change ERASE
 }
+
+# Address the new partitions by disk and number. An installer can have
+# exactly the same partition UUIDs as the disk we just wrote.
+verify_install() {
+    local esp=$1 signature=$2 offset data tree sig hash file
+    echo "Verifying the installed image..."
+    blockdev --flushbufs "$disk"
+    # Give mtools the exact ESP offset instead of probing disk geometry.
+    read -r offset data tree sig < <(sfdisk --json "$disk" | jq -er '
+      .partitiontable | [(.sectorsize * .partitions[0].start), .partitions[1:4][].node] | @tsv
+    ')
+    cmp "$signature" "$sig"
+    # Read the first JSON value, ignoring zero padding in the 16 KiB slot.
+    hash=$(jq -ner 'input.rootHash' "$signature")
+    veritysetup verify "$data" "$tree" "$hash"
+    for file in "$esp"/EFI/*/* "$esp"/loader/*; do
+        mcopy -i "$disk@@$offset" "::${file#"$esp"/}" - | cmp - "$file"
+    done
+    echo "Installed $release on $disk."
+}

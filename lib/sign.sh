@@ -70,15 +70,14 @@ sha256sum "${artifacts[@]}" > SHA256SUMS
 sign SHA256SUMS SHA256SUMS.p7s
 
 if [[ -n ${usb:-} ]]; then
-    # The installer UKI authenticates the exact EFI files put on the target.
-    mkdir -p install/EFI/{BOOT,Linux,systemd} esp/EFI/BOOT
-    cp BOOTX64.EFI install/EFI/BOOT/
-    cp BOOTX64.EFI install/EFI/systemd/systemd-bootx64.efi
-    cp "$release.efi" install/EFI/Linux/
+    # Bind the target EFI files and the exact signature slot to the installer UKI.
+    copy_efi . install
+    cp "${sig[0]}" install/verity-sig.raw
     find install -print | cpio -o -H newc --owner=0:0 > install.cpio
+    mkdir -p esp/EFI/BOOT
     uki installer- esp/EFI/BOOT/BOOTX64.EFI --initrd=install.cpio
     openssl x509 -in db.crt -outform DER -out esp/db.cer
-    write_image . "$usb"
+    write_image . --empty=create --size=auto "$usb"
     echo "Check the USB db.cer fingerprint before enrolling it in firmware."
     openssl x509 -in db.crt -noout -sha256 -fingerprint
 fi

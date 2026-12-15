@@ -31,10 +31,5 @@ if [[ $swap ]]; then printf '%s\n' "$swap" > /run/esp/loader/swap-gib; fi
 cp -r /install/EFI /run/esp/
 systemd-repart --copy-source=/run --definitions=/etc/install.d \
     --dry-run=no --empty=force --offline=no --seed=random "$disk"
-blockdev --flushbufs "$disk"
-echo "Verifying the installed image..."
-table=$(sfdisk --json "$disk")
-data=$(jq -er '.partitiontable.partitions[1].node' <<< "$table")
-tree=$(jq -er '.partitiontable.partitions[2].node' <<< "$table")
-veritysetup verify "$data" "$tree" "$hash"
-echo "Installed $release on $disk. Remove the USB drive after shutdown."
+verify_install /run/esp /install/verity-sig.raw
+echo "Remove the USB drive after shutdown."

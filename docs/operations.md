@@ -48,7 +48,8 @@ Record the Git revision and the signer store path. Do this in a clean tree.
 ```sh
 nix build
 nix build .#sign -o signer
-readlink signer
+path=$(readlink signer)
+printf '%s\n' "$path"
 ```
 
 The signing closure includes the unsigned filesystem, tree, boot components
@@ -139,8 +140,9 @@ public keys only.
 3. Enter the whole-disk path exactly as shown. Press Enter for the default
    128 GiB swap or type a whole number of GiB. Check the displayed partitions
    and type the exact `ERASE` confirmation only for the intended disk.
-4. Wait for verification and the **Installed** message. Press Enter to power
-   off, remove the USB and boot the installed disk. If verification fails,
+4. Wait for the installer to read back the boot files, signature and
+   verified filesystem. After **Installed**, press Enter to power off,
+   remove the USB and boot the installed disk. If verification fails,
    investigate the media and disk before attempting another install.
 
 The installer leaves space for [first boot](#first-boot) and installs
@@ -152,8 +154,9 @@ existing swap partition.
 
 Use a trusted live Linux system with Nix and a matching build of `.#install`.
 Unmount all target partitions, disable swap on the target and stop any other
-users of the disk. Keep the release and temporary files on separate storage.
-Allow room for a staged release and sparse disk image, for example 35 GiB.
+users of the disk. Keep the release and temporary files off the target.
+Allow space for one staged release and a temporary ESP, for example 16 GiB
+with the laptop layout. Repart writes directly to the selected disk.
 
 ```sh
 nix build .#install -o result-install
@@ -163,6 +166,7 @@ sudo env TMPDIR=/mnt/scratch result-install/bin/install-image \
 ```
 
 Check the resolved disk before entering the exact `ERASE` confirmation.
+Wait for readback verification and the **Installed** message.
 Append a fourth argument to `install-image` or `assemble` to set the swap
 size in GiB, for example `32`.
 

@@ -70,6 +70,7 @@ mkdir live
   grep -F 'Expected an unused' installer.log
   grep -F 'Expected a swap size' installer.log
   grep -F 'Disk too small' installer.log
+  grep -F 'Installed zen_1 on /dev/vdc.' installer.log
   grep -F ']: PASS installer' installer.log
 )
 
