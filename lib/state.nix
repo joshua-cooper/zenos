@@ -117,8 +117,12 @@ in
     ];
     storePaths = [
       prepare
+      config.system.build.imagePublishPolicy
       "${package}/bin/bootctl"
       "${pkgs.coreutils}/bin/cp"
+      "${pkgs.coreutils}/bin/dd"
+      "${pkgs.coreutils}/bin/mv"
+      "${pkgs.coreutils}/bin/stat"
       "${pkgs.coreutils}/bin/sync"
       "${pkgs.util-linux}/bin/blockdev"
       "${package}/bin/systemd-repart"

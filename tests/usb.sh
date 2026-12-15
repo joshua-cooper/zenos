@@ -87,16 +87,25 @@ grep -F 'Installed zen_1 on /dev/vda' install.log
 # Never adopt a stray ESP policy on an unprovisioned disk.
 offset=$(sfdisk --json target.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
 esp=target.raw@@$offset
+sfdisk --json target.raw >unprovisioned
+refuse_provisioning() {
+  boot 2 </dev/null >"$1" 2>&1
+  if grep -Fq 'Updated NV index' "$1"; then exit 1; fi
+  sfdisk --json target.raw | cmp unprovisioned -
+}
+
+# A directory would swallow the policy and prevent the next unlock.
+mmd -i "$esp" ::/loader/pcrlock.json
+refuse_provisioning policy-path.log
+grep -F 'Cannot stage the TPM policy' policy-path.log
+mrd -i "$esp" ::/loader/pcrlock.json
 echo broken | mcopy -i "$esp" - ::/loader/pcrlock.json
 
 # Invalid first-boot sizes must fail before pcrlock allocates an NV index.
-sfdisk --json target.raw >unprovisioned
 for size in invalid 99999; do
   echo "$size" | mcopy -o -i "$esp" - ::/loader/swap-gib
-  boot 2 </dev/null >"swap-$size.log" 2>&1
-  if grep -Fq 'Written new policy' "swap-$size.log"; then exit 1; fi
+  refuse_provisioning "swap-$size.log"
   test "$(mtype -i "$esp" ::/loader/pcrlock.json)" = broken
-  sfdisk --json target.raw | cmp unprovisioned -
 done
 grep -F 'Invalid swap size' swap-invalid.log
 grep -F "Can't fit requested partitions" swap-99999.log

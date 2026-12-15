@@ -19,24 +19,28 @@ let
     done
     exit 1
   '';
-  # /var holds the original policy. Publish a copy for use before unlock.
   publish = pkgs.writeShellScript "publish-image-policy" ''
     set -eu
-    ${pkgs.coreutils}/bin/cp ${saved} /boot/loader/pcrlock.new
-    ${pkgs.coreutils}/bin/mv -T /boot/loader/pcrlock.new /boot/loader/pcrlock.json
-    ${pkgs.coreutils}/bin/sync -f /boot
+    ${pkgs.coreutils}/bin/cp -T "$2" "$1/loader/pcrlock.new"
+    ${pkgs.coreutils}/bin/mv -T "$1/loader/pcrlock.new" "$1/loader/pcrlock.json"
+    ${pkgs.coreutils}/bin/sync -f "$1"
+  '';
+  # /var holds the original policy. Publish a copy for use before unlock.
+  publishSaved = ''
+    ${publish} /boot ${saved}
     ${pkgs.coreutils}/bin/cp ${saved} /run/systemd/pcrlock.json
   '';
   policy = pkgs.writeShellScriptBin "image-policy" ''
     set -eu
     ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
     ${pkgs.diffutils}/bin/cmp ${saved} /boot/loader/pcrlock.json
-    ${makePolicy} ${saved} ${current} "$@"
-    exec ${publish}
+    ${makePolicy} /boot ${saved} ${current} "$@"
+    ${publishSaved}
   '';
 in
 {
   imports = [ ./pcrlock.nix ];
+  system.build.imagePublishPolicy = publish;
   boot.initrd.systemd = {
     contents."/usr/lib/nvpcr".source = "${config.boot.initrd.systemd.package}/lib/nvpcr";
     additionalUpstreamUnits = [ "systemd-pcrnvdone.service" ];
@@ -100,7 +104,7 @@ in
         trap 'rm -rf "$dir"' EXIT
         export SYSTEMD_XBOOTLDR_PATH="$dir"
         cp ${saved} "$dir/old.json"
-        ${makePolicy} "$dir/pcrlock.json" ${current}
+        ${makePolicy} /boot "$dir/pcrlock.json" ${current}
         if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
           --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/var-luks; then
           ${retire} "$dir/pcrlock.json"
@@ -108,7 +112,7 @@ in
         fi
         mv -T "$dir/pcrlock.json" ${saved}
         sync -f /var
-        ${publish}
+        ${publishSaved}
         # Old LUKS headers still reference the old NV index. Retire it
         # only when the storage root key identifies the same TPM.
         if jq -se '.[0].srkHandle == .[1].srkHandle and .[0].nvIndex != .[1].nvIndex' \

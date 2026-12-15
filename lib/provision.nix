@@ -38,9 +38,11 @@ pkgs.writeShellScript "prepare-image-state" ''
   fi
 
   if test -b /dev/disk/by-designator/var-luks; then
-    # A missing policy on a provisioned machine requires recovery.
-    if test -s /efi/loader/pcrlock.json; then
-      ${pkgs.coreutils}/bin/cp /efi/loader/pcrlock.json /run/systemd/pcrlock.json
+    # Bound the untrusted file like a systemd credential. Missing or
+    # unusable policy metadata requires recovery on an existing machine.
+    policy=/efi/loader/pcrlock.json
+    if [[ -f $policy && -s $policy ]] && (( $(${pkgs.coreutils}/bin/stat -c %s "$policy") <= 1024**2 )); then
+      ${pkgs.coreutils}/bin/cp "$policy" /run/systemd/pcrlock.json
     fi
   elif test -b ${swapDevice}; then
     fail "Missing /var for this machine. After a board change, use REBIND on the installer."
@@ -52,9 +54,8 @@ pkgs.writeShellScript "prepare-image-state" ''
 
     # Generate our own NV index, even when the ESP already contains a policy.
     uki=$(${package}/bin/bootctl --esp-path=/efi --print-stub-path)
-    ${config.system.build.imagePcrlock} /run/systemd/pcrlock.json "$uki"
-    ${pkgs.coreutils}/bin/cp /run/systemd/pcrlock.json /efi/loader/pcrlock.json
-    ${pkgs.coreutils}/bin/sync -f /efi
+    ${config.system.build.imagePcrlock} /efi /run/systemd/pcrlock.json "$uki"
+    ${config.system.build.imagePublishPolicy} /efi /run/systemd/pcrlock.json
   fi
 
   umask 077

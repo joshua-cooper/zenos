@@ -190,7 +190,11 @@ a copy at `loader/pcrlock.json` for use before unlock. This keeps it out
 of the stub's credential directory so updates do not change PCR 12. The
 policy digest in the TPM's nonvolatile memory (NV) controls unlock.
 Updates compare the ESP and runtime copies with the original before
-changing the policy.
+changing the policy. Provisioning, updates and resealing first write a
+1 MiB staging file in the same ESP directory. This catches a full ESP
+or an unusable path before changing TPM state. A rename publishes the
+new copy. The initrd ignores oversized copies, applying the same
+[size limit as a systemd credential](https://github.com/systemd/systemd/blob/v262.2/src/shared/creds-util.h#L12).
 
 1. [image-update](../lib/update.sh) stages only files from the signed
    manifest, checks their digests, the image ID, version, PCR key and EFI

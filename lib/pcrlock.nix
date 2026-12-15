@@ -17,6 +17,14 @@ let
       # Check the installer measurements without allocating an NV index.
       action=(predict)
     else
+      # Check the FAT destination and reserve one credential's worth of
+      # space before changing the TPM. Leave the current policy intact.
+      if [[ -d $1/loader/pcrlock.json ]] || ! ${pkgs.coreutils}/bin/dd if=/dev/zero \
+        of="$1/loader/pcrlock.new" bs=1M count=1 conv=fsync status=none; then
+        echo "Cannot stage the TPM policy in $1/loader. Check the ESP." >&2
+        exit 1
+      fi
+      shift
       action=(--policy="$1" make-policy)
     fi
     shift
