@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Changing the word list would rename machines on update.
   worlds = pkgs.fetchurl {
@@ -37,6 +42,16 @@ in
     wifi.backend = "iwd";
   };
   services = {
+    # userdb classifies GDM's reserved greeter IDs as dynamic. Keep
+    # NixOS's warning for any other system users in the regular range.
+    userdbd.silenceHighSystemUsers = lib.all (
+      u:
+      !u.isSystemUser
+      || u.uid == null
+      || u.uid < 1000
+      || u.uid == 65534
+      || (u.uid >= 60578 && u.uid <= 60705)
+    ) (lib.attrValues config.users.users);
     desktopManager.gnome = {
       enable = true;
       favoriteAppsOverride = ''
