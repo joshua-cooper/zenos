@@ -53,6 +53,9 @@ python3 "$tests/tamper.py" zen_1 8388608
 
 dialog source.log 'Destination disk' /dev/sda
 grep -F 'Expected an unused' source.log
+rebind=('Destination disk' REBIND 'Installed disk' /dev/vda)
+dialog missing.log "${rebind[@]}"
+grep -F 'Expected one encrypted zen-var partition' missing.log
 # Exercise the exact capacity the installer claims is enough.
 dialog small.log 'Destination disk' /dev/vda 'Swap in GiB' 2
 grep -F 'Disk too small' small.log
@@ -65,3 +68,17 @@ dialog install.log "${target[@]}" 'ERASE /dev/vda'
 grep -F 'Installed zen_1 on /dev/vda' install.log
 boot 2 </dev/null >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
+
+# Simulate a disk from another board. Only its var UUID should change.
+sfdisk --json target.raw >enrolled
+part=$(jq -er '.partitiontable.partitions | map(.name) | index("zen-var") + 1' enrolled)
+sfdisk --part-uuid target.raw "$part" "$(uuidgen)"
+sfdisk --json target.raw >moved
+dialog abort.log "${rebind[@]}" 'Type REBIND' 'ERASE /dev/vda'
+grep -F 'Confirmation did not match' abort.log
+sfdisk --json target.raw | cmp moved -
+dialog rebind.log "${rebind[@]}" 'Type REBIND' 'REBIND /dev/vda'
+grep -F 'Reconnected /var' rebind.log
+sfdisk --json target.raw | cmp enrolled -
+boot 2 </dev/null >recovered.log 2>&1
+grep -F ']: PASS 1 again' recovered.log

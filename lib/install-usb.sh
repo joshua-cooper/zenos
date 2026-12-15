@@ -1,5 +1,5 @@
 finish() {
-    if (( $? )); then echo "Installation did not complete." >&2; fi
+    if (( $? )); then echo "Operation did not complete." >&2; fi
     read -r -p 'Press Enter to power off. ' _ || true
 }
 trap finish EXIT
@@ -10,8 +10,15 @@ hash=$(< /etc/verity.d/usrhash)
 veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity "$hash"
 
 lsblk -d -o PATH,SIZE,MODEL,SERIAL,TRAN,RO
+echo "For a motherboard replacement, enter REBIND instead of a destination."
 printf 'Destination disk (full path, empty to cancel): '
 IFS= read -r target
+if [[ $target == REBIND ]]; then
+    read -r -p 'Installed disk (full path): ' target
+    select_disk "$target"
+    rebind_var
+    exit 0
+fi
 [[ -n $target ]] || exit 0
 select_disk "$target"
 printf 'Swap in GiB [%s]: ' "$defaultSwap"

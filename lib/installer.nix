@@ -25,7 +25,11 @@ let
       defaultSwap = swapGiB;
       minimumMiB = layout.sizes.minimum;
     };
-    text = builtins.readFile ./target.sh + builtins.readFile ./install-usb.sh;
+    text = lib.concatMapStrings builtins.readFile [
+      ./target.sh
+      ./rebind.sh
+      ./install-usb.sh
+    ];
   };
   # A distinct initrd can install the signed system but cannot unlock
   # existing state. It receives no PCR 11 authorization.
@@ -70,6 +74,7 @@ let
             jq
           ];
           extraBin = {
+            systemd-id128 = "${config.boot.initrd.systemd.package}/bin/systemd-id128";
             veritysetup = "${pkgs.cryptsetup}/bin/veritysetup";
             systemd-repart = "${config.boot.initrd.systemd.package}/bin/systemd-repart";
           };

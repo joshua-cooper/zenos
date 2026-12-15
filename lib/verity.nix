@@ -21,6 +21,7 @@ let
 in
 {
   boot.kernelParams = [
+    "systemd.machine_id=firmware"
     "module.sig_enforce=1"
     "lockdown=integrity"
     "root=tmpfs"
