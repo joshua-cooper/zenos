@@ -6,7 +6,6 @@
     "virtio_pci"
     "virtio_blk"
   ];
-  boot.initrd.systemd.services."systemd-veritysetup@usr".unitConfig.FailureAction = "poweroff-force";
   boot.initrd.systemd.services.image-policy.unitConfig.FailureAction = "poweroff-force";
   boot.initrd.systemd.services."systemd-cryptsetup@var".unitConfig.FailureAction = "poweroff-force";
   boot.initrd.luks.devices.var.crypttabExtraOpts = [ "headless" ];

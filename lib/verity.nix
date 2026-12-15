@@ -8,6 +8,12 @@ let
   # certificate and hash authenticated by the UKI before activation.
   verify = pkgs.writeShellScript "verify-usr" ''
     set -euo pipefail
+    if ! ${package}/bin/systemd-analyze --quiet condition \
+      ConditionSecurity=uefi-secureboot ConditionSecurity=measured-os; then
+      echo "This image requires Secure Boot and a measured boot with TPM 2.0." > /dev/console
+      exit 1
+    fi
+    trap 'echo "Image verification failed. Check the certificate and boot media." > /dev/console' ERR
     [[ $(< /sys/module/dm_verity/parameters/require_signatures) == Y ]]
     # Check the firmware keyring accepts the policy before installation or provisioning.
     [[ $(< /sys/kernel/security/ipe/enforce) == 1 ]]
@@ -56,15 +62,15 @@ in
       openssl
       "${pkgs.coreutils}/bin/base64"
       "${pkgs.coreutils}/bin/cat"
+      "${pkgs.util-linux}/bin/blkid"
     ];
     services."systemd-veritysetup@usr" = {
       overrideStrategy = "asDropin";
       after = [ "systemd-modules-load.service" ];
-      unitConfig.AssertSecurity = [
-        "uefi-secureboot"
-        "measured-os"
-      ];
+      unitConfig.FailureAction = "poweroff-force";
       serviceConfig.ExecStartPre = verify;
+      # Mapping can succeed even if the filesystem header is unreadable.
+      serviceConfig.ExecStartPost = "${pkgs.util-linux}/bin/blkid --probe --match-types erofs /dev/mapper/usr";
     };
   };
 }

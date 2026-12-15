@@ -20,12 +20,11 @@ boot() {
 }
 
 denied() {
-  # A failed device or assertion can leave the guest waiting in the initrd.
-  limit=25s boot disk.raw >"$1.log" 2>&1 || test "$?" = 124
+  limit=40s boot disk.raw >"$1.log" 2>&1
   grep -Fm1 "$2" "$1.log"
+  grep -F 'reboot: Power down' "$1.log"
   if grep -Fq 'Starting Repartition Root Disk' "$1.log"; then exit 1; fi
-  # QEMU may still be closing its drives after timeout signals the wrapper.
-  flock -w 10 vm.lock sfdisk --json disk.raw | cmp original -
+  sfdisk --json disk.raw | cmp original -
 }
 
 retired() {
@@ -57,12 +56,12 @@ mkdir live
     cd untrusted
     cp --reflink=auto ../installer.raw disk.raw
     sfdisk --json disk.raw >original
-    assertion='Assertion failed for Integrity Protection Setup for usr'
+    requirement='This image requires Secure Boot and a measured boot with TPM 2.0.'
     cp "$firmware/OVMF_VARS.fd" vars.fd
     chmod u+w vars.fd
-    denied no-secure-boot "$assertion"
+    denied no-secure-boot "$requirement"
     cp ../vars.fd vars.fd
-    VM_TPM=no denied no-tpm "$assertion"
+    VM_TPM=no denied no-tpm "$requirement"
     python3 "$tests/tamper.py" zen_2
     denied bad-usr 'data block 0 is corrupted'
   )
