@@ -69,6 +69,16 @@ mkdir live
 
 boot disk.raw >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
+cp --reflink=auto disk.raw before-reseal.raw
+boot disk.raw >reseal.log 2>&1
+grep -F ']: PASS reseal' reseal.log
+grep -F 'Removed NV index' reseal.log
+grep -F ']: PASS 1 again' reseal.log
+boot before-reseal.raw >retired.log 2>&1
+grep -F 'NV index referenced by token is missing' retired.log
+grep -F 'Failed to start Cryptography Setup for var' retired.log
+if grep -Fq ']: PASS' retired.log; then exit 1; fi
+
 cp --reflink=auto disk.raw old.raw
 media=if=virtio,format=raw,file=update.raw,readonly=on
 # Installed geometry must survive the loss of the provisioning hint.

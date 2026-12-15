@@ -12,7 +12,7 @@ let
       inherit version;
       modules = [ ./guest.nix ] ++ modules;
     };
-  first = build "1" [ ];
+  first = build "1" [ ./recovery.nix ];
   second = build "2" [ (import ./install.nix first.install) ];
   third = build "3" [ ./containers.nix ];
 in
