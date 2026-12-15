@@ -118,8 +118,16 @@ flatpak info --show-permissions org.gnome.TextEditor
 flatpak run org.gnome.TextEditor
 ```
 
-Save a test file to Home and check it from Files. `flatpak document-info`
-shows the grant for a file opened through the document portal.
+Save `example.txt` in Home through the file chooser and check it in Files.
+The app sees a portal path. Passing the host path directly on the command
+line can open a blank document. To inspect the grant and reopen the file
+from a terminal, use [file forwarding](https://docs.flatpak.org/en/latest/flatpak-command-reference.html).
+
+```sh
+flatpak document-info "$HOME/example.txt"
+flatpak run --file-forwarding org.gnome.TextEditor @@ "$HOME/example.txt" @@
+```
+
 Avoid one-run filesystem restrictions for editing real documents. The
 [portal checks installed permissions](https://github.com/flatpak/xdg-desktop-portal/blob/1.22.1/document-portal/document-portal.c#L748-L788).
 With `flatpak run --nofilesystem=host:reset`, a save can appear to succeed
