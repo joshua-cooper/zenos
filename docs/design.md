@@ -4,7 +4,7 @@ The design follows [Fitting Everything Together](https://0pointer.net/blog/fitti
 [ParticleOS](https://github.com/systemd/particleos/tree/8d0da8c632b9b7894fb3f83f7983bc047b8dcccf)
 and [GNOME OS](https://gitlab.gnome.org/GNOME/gnome-build-meta/-/tree/fae3e8fcaa139b3aeea77a3a60a3d82258af041c).
 It uses [systemd 262.2](https://github.com/systemd/systemd/releases/tag/v262.2)
-and Linux 7.3.8 from the pinned Nixpkgs. The supported profile is UEFI x86-64
+and Linux 7.3.8 from the pinned `nixos-unstable` revision. The supported profile is UEFI x86-64
 with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 
 ## What gets written when
@@ -301,7 +301,7 @@ retirement step.
 SELinux is off. The kernel supports it and EROFS security attributes.
 Both systemd builds currently report `-SELINUX`.
 
-1. Enable [SELinux support in systemd](https://github.com/NixOS/nixpkgs/blob/a349d4b3ce421fa2a68b233bf13609665ebf0884/pkgs/os-specific/linux/systemd/default.nix#L50)
+1. Enable [SELinux support in systemd](https://github.com/NixOS/nixpkgs/blob/39b5f66b5e5b20ccd09f8bb68dfb44126068fe94/pkgs/os-specific/linux/systemd/default.nix#L52)
    in the host and initrd. Include `selinux` in the LSM list and load
    policy from the signed boot chain, initially in permissive mode.
 2. Label the initrd and [archive](../lib/usr.py) before signing. Resolve
