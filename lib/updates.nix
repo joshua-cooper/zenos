@@ -83,13 +83,15 @@ in
       Type = "oneshot";
       # Only expose a boot manager authenticated by this UKI to bootctl.
       BindReadOnlyPaths = "/run/image/efi:${package}/lib/systemd/boot/efi";
-      ExecStart = [
-        "${config.system.build.imagePolicy}/bin/image-policy"
-        "${package}/bin/bootctl --variables=no --graceful update"
-        "${pkgs.coreutils}/bin/sync -f /boot"
-        "${pkgs.coreutils}/bin/rmdir /var/lib/${pending}"
-      ];
     };
+    script = ''
+      exec 9>/run/image/update.lock
+      ${pkgs.util-linux}/bin/flock -w 60 9
+      ${config.system.build.imagePolicy}/bin/image-policy
+      ${package}/bin/bootctl --variables=no --graceful update
+      sync -f /boot
+      rmdir /var/lib/${pending}
+    '';
   };
 
   environment.etc = lib.mapAttrs' (
