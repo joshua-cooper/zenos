@@ -11,6 +11,7 @@
       util-linux
       cryptsetup
       diffutils
+      jq
       gnugrep
       systemd
     ];
@@ -24,6 +25,14 @@
       bootctl status --no-pager
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
+      test -s /boot/loader/pcrlock.json
+      test -s /run/systemd/pcrlock.json
+      cmp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
+      cryptsetup luksDump --dump-json-metadata /dev/disk/by-designator/root-luks |
+        jq -e '.tokens[] | select(.type == "systemd-tpm2") |
+          ."tpm2-pcrs" == [7,12,13] and ."tpm2-pcr-bank" == "sha256" and
+          .tpm2_pubkey_pcrs == [11] and .tpm2_pubkey_ref == "initrd" and
+          .tpm2_pcrlock and (."tpm2-blob" | length) == 2'
       grep -F "[integrity]" /sys/kernel/security/lockdown
       grep -Fx Y /sys/module/module/parameters/sig_enforce
       veritysetup status usr
@@ -57,6 +66,7 @@
       if test -b /dev/vdb; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
+        /run/current-system/sw/bin/image-policy /run/update/zen_2.efi
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update list
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update update
         umount /run/update

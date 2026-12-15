@@ -144,6 +144,7 @@ in
           "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/run/repart --key-file=/run/repart/swap.key"
           "--tpm2-device=auto --tpm2-pcrs=7:sha256+12:sha256+13:sha256"
           "--tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
+          "--tpm2-pcrlock=/run/systemd/pcrlock.json"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])
       ];
