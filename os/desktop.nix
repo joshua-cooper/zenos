@@ -76,6 +76,13 @@ in
   # Only the user created by the console wizard administers this laptop.
   systemd.services.systemd-homed-firstboot = {
     overrideStrategy = "asDropin";
+    # An interrupted setup should prompt again. Check the records on
+    # encrypted root, since the home partition may be unavailable.
+    unitConfig = {
+      ConditionFirstBoot = "";
+      ConditionPathExistsGlob = "!/var/lib/systemd/home/*.identity";
+    };
+    serviceConfig.ImportCredential = "";
     serviceConfig.ExecStart = [
       ""
       "${config.systemd.package}/bin/homectl firstboot --prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
