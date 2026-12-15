@@ -86,7 +86,21 @@ dialog install.log "${target[@]}" 'ERASE /dev/vda'
 grep -F 'Installed zen_1 on /dev/vda' install.log
 # Never adopt a stray ESP policy on an unprovisioned disk.
 offset=$(sfdisk --json target.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
-echo broken | mcopy -i "target.raw@@$offset" - ::/loader/pcrlock.json
+esp=target.raw@@$offset
+echo broken | mcopy -i "$esp" - ::/loader/pcrlock.json
+
+# Invalid first-boot sizes must fail before pcrlock allocates an NV index.
+sfdisk --json target.raw >unprovisioned
+for size in invalid 99999; do
+  echo "$size" | mcopy -o -i "$esp" - ::/loader/swap-gib
+  boot 2 </dev/null >"swap-$size.log" 2>&1
+  if grep -Fq 'Written new policy' "swap-$size.log"; then exit 1; fi
+  test "$(mtype -i "$esp" ::/loader/pcrlock.json)" = broken
+  sfdisk --json target.raw | cmp unprovisioned -
+done
+grep -F 'Invalid swap size' swap-invalid.log
+grep -F "Can't fit requested partitions" swap-99999.log
+echo 2 | mcopy -o -i "$esp" - ::/loader/swap-gib
 boot 2 </dev/null >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
 

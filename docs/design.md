@@ -69,7 +69,10 @@ to finish processing the partitions on the ESP's disk. Repart runs on
 boot, including for reset. The installer can put a decimal GiB count in
 `loader/swap-gib` on the ESP. This untrusted hint can only size a new
 partition. Existing swap takes precedence. The hint survives factory reset.
-Random seed material is consumed only when formatting new state.
+Before allocating a new TPM policy index, [the preparation step](../lib/provision.nix)
+validates the hint and asks [repart for a dry run](https://www.freedesktop.org/software/systemd/man/262/systemd-repart.html).
+This catches an impossible first-boot layout before using TPM space.
+Only newly formatted volumes consume the generated key material.
 The outer `/home` is deliberately unencrypted and
 mounted `nodev,nosuid,noexec`. Home image names, sizes and allocation remain
 visible. Each active user gets a separate executable mount. Protect data

@@ -2,7 +2,6 @@
 { config, pkgs, ... }:
 let
   inherit (config.systemd) package;
-  udevadm = "${config.boot.initrd.systemd.package}/bin/udevadm";
   current = "/boot/EFI/Linux/${config.system.image.id}_${config.system.image.version}.efi";
   pcrlock = "${package}/lib/systemd/systemd-pcrlock";
   makePolicy = config.system.build.imagePcrlock;
@@ -35,30 +34,6 @@ let
     ${makePolicy} ${saved} ${current} "$@"
     exec ${publish}
   '';
-  prepare = pkgs.writeShellScript "prepare-image-policy" ''
-    set -euo pipefail
-    # The ESP may appear before the LUKS links. Wait just for the
-    # partitions on its disk before deciding this is a fresh install.
-    esp=$(${udevadm} info --query=path /dev/disk/by-designator/esp)
-    partitions=(/sys"''${esp%/*}"/*/partition)
-    ${udevadm} wait --timeout=60 "''${partitions[@]%/partition}"
-
-    if test -b /dev/disk/by-designator/var-luks; then
-      # A missing policy on a provisioned machine requires recovery.
-      if test -s /efi/loader/pcrlock.json; then
-        ${pkgs.coreutils}/bin/cp /efi/loader/pcrlock.json /run/systemd/pcrlock.json
-      fi
-    elif test -b /dev/disk/by-designator/swap-luks; then
-      echo "Missing /var for this machine. After a board change, use REBIND on the installer." >&2
-      exit 1
-    else
-      # Generate our own NV index, even when the ESP already contains a policy.
-      uki=$(${package}/bin/bootctl --esp-path=/efi --print-stub-path)
-      ${makePolicy} /run/systemd/pcrlock.json "$uki"
-      ${pkgs.coreutils}/bin/cp /run/systemd/pcrlock.json /efi/loader/pcrlock.json
-      ${pkgs.coreutils}/bin/sync -f /efi
-    fi
-  '';
 in
 {
   imports = [ ./pcrlock.nix ];
@@ -66,29 +41,6 @@ in
     contents."/usr/lib/nvpcr".source = "${config.boot.initrd.systemd.package}/lib/nvpcr";
     additionalUpstreamUnits = [ "systemd-pcrnvdone.service" ];
     services.systemd-pcrnvdone.wantedBy = [ "sysinit.target" ];
-    storePaths = [
-      prepare
-      "${package}/bin/bootctl"
-      "${pkgs.coreutils}/bin/cp"
-      "${pkgs.coreutils}/bin/sync"
-    ];
-    services.image-policy = {
-      description = "Prepare TPM release policy";
-      unitConfig.DefaultDependencies = false;
-      requires = [ "efi.mount" ];
-      after = [
-        "efi.mount"
-        "systemd-pcrosseparator.service"
-        "systemd-pcrphase-initrd.service"
-        "systemd-tpm2-setup-early.service"
-      ];
-      requiredBy = [ "systemd-repart.service" ];
-      before = [ "systemd-repart.service" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = prepare;
-      };
-    };
   };
   # These measurements describe the running system. They happen too late
   # to be inputs to the policy which unlocks /var.

@@ -38,6 +38,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
+| `usb/swap-invalid.log` and `usb/swap-99999.log` | Refuse invalid and oversized first-boot hints before writing a TPM policy or changing the GPT |
 | `usb/install.log` and `usb/first.log` | Replace a stray ESP policy and boot with the enlarged installer still attached, including duplicate partition UUIDs |
 | `usb/missing.log` and `usb/abort.log` | Refuse to rebind a disk without state or with an incorrect confirmation |
 | `usb/foreign.log` | Stop before repart when the installed disk has another board's identity |
