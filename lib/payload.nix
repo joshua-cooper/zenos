@@ -41,8 +41,9 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
     ''
       set -o pipefail
       mkdir -p "$out/repart.d"
+      # SOURCE_DATE_EPOCH would override -T and preserve per-file timestamps.
       ${usr} |
-        mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
+        env -u SOURCE_DATE_EPOCH mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
           -zzstd usr.raw
 
       if (( $(stat -c %s usr.raw) > ${toString sizes.usr} * 1024**2 )); then

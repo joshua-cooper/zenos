@@ -1,5 +1,6 @@
 """Stream the store and a materialized /usr into mkfs.erofs."""
 
+import hashlib
 import json
 import os
 import sys
@@ -13,6 +14,23 @@ def link(name, target, kind=tarfile.SYMTYPE):
     entry.linkname = str(target)
     entry.mode = 0o777
     archive.addfile(entry)
+
+
+def store_entry(entry):
+    # NARs retain only the executable bit. Store optimisation may also
+    # hard-link identical files. Give them the same first path everywhere.
+    if entry.isdir():
+        entry.mode = 0o555
+    elif entry.isreg() or entry.islnk():
+        entry.mode = 0o555 if entry.mode & 0o100 else 0o444
+        with open("/" + entry.name, "rb") as data:
+            key = entry.mode, hashlib.file_digest(data, "sha256").digest()
+        first = files.setdefault(key, entry.name)
+        if first != entry.name:
+            entry.type = tarfile.LNKTYPE
+            entry.linkname = first
+            entry.size = 0
+    return entry
 
 
 def materialize(name, source, mode="symlink", tree=None):
@@ -32,7 +50,7 @@ def materialize(name, source, mode="symlink", tree=None):
         path = Path(os.path.normpath(source.parent.resolve() / target))
         materialize(name, path, mode, tree)
     elif source.is_dir():
-        archive.add(source, str(name), recursive=False)
+        archive.add(source, str(name), recursive=False, filter=store_entry)
         for child in sorted(source.iterdir()):
             materialize(name / child.name, child, tree=tree or (name, source))
     elif mode == "symlink":
@@ -45,9 +63,10 @@ def materialize(name, source, mode="symlink", tree=None):
             archive.addfile(entry, data)
 
 
+files = {}
 paths, layout = map(Path, sys.argv[1:])
 with tarfile.open(fileobj=sys.stdout.buffer, mode="w|", format=tarfile.GNU_FORMAT) as archive:
-    for path in paths.read_text().splitlines():
-        archive.add(path)
+    for path in sorted(paths.read_text().splitlines()):
+        archive.add(path, filter=store_entry)
     for name, entry in json.loads(layout.read_text()).items():
         materialize(Path(name), Path(entry["source"]), entry.get("mode", "symlink"))
