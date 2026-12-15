@@ -117,7 +117,13 @@ in
     serviceConfig.ImportCredential = "";
     serviceConfig.ExecStart = [
       ""
-      "${config.systemd.package}/bin/homectl firstboot --prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
+      (lib.concatStringsSep " " [
+        "${config.systemd.package}/bin/homectl firstboot"
+        "--prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
+        # Reserve the space across logout. Growing to the full pool can
+        # leave too little space to reactivate a home after recovery.
+        "--disk-size=90%% --auto-resize-mode=off --luks-offline-discard=no"
+      ])
     ];
   };
   environment.etc."flatpak/remotes.d/flathub.flatpakrepo".source = pkgs.fetchurl {

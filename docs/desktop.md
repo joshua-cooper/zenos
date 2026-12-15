@@ -10,12 +10,17 @@ fingerprint. Administrative authentication stays separate from the reader.
 Use [homectl](https://www.freedesktop.org/software/systemd/man/262/homectl.html)
 to manage accounts and home sizes. GNOME's Users panel has limited support
 for homed. Prefer `homectl passwd` when changing the password. Back up home
-data while logged in.
+data while logged in. The first home reserves 90% of the available pool.
+It keeps the space on logout. This leaves room for filesystem metadata
+and avoids allocating the whole image again at login. Use `df -h /home`
+to check space for additional accounts. Inside your home, `df -h "$HOME"`
+reports space for your files.
 
 ```sh
 homectl inspect "$USER"
 homectl passwd "$USER"
-sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G
+sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G \
+  --auto-resize-mode=off --luks-offline-discard=no
 ```
 
 The extra account has no administrator group by default. Adjust the example
