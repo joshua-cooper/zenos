@@ -5,7 +5,8 @@ unified kernel image (UKI), a boot manager, a read-only EROFS filesystem for
 `/usr`, a dm-verity tree and a detached signature. The Nix store lives in
 `/usr/nix`. The installed system has no Nix daemon or activation step.
 
-The [Framework profile](flake.nix) adds GNOME, Flatpak, systemd-homed and
+The root is temporary. Persistent system state lives on TPM-encrypted
+`/var`. The [Framework profile](flake.nix) adds GNOME, Flatpak, systemd-homed and
 128 GiB of encrypted swap. The [image builder](lib/default.nix) is independent
 of that profile.
 
@@ -27,6 +28,8 @@ This boots the Framework image in a VM with its own Secure Boot keys, virtual
 TPM, firmware variables and sparse 200 GiB NVMe disk. Reuse the same directory
 to boot the same installation. On first boot, enroll a recovery method and
 create an administrator. Install apps from Flathub in GNOME Software.
+Use a new VM directory if you tried the earlier encrypted-root prototype.
+The switch to a separate `/var` requires a fresh installation.
 
 For the headless integration suite use a separate, **new** directory.
 
@@ -35,8 +38,8 @@ nix run .#smoke -- "$HOME/zenos-test"
 ```
 
 The suite boots a signed USB installer, installs to a virtual disk,
-breaks an update, checks automatic
-fallback and repair, replays a pre-update disk against the updated TPM,
+breaks an update, checks automatic fallback and repair, replays a
+pre-update disk against the updated TPM,
 reuses a slot and resets the machine. It also boots a volatile container from
 the host OS. The test creates private keys that must never be used on hardware.
 

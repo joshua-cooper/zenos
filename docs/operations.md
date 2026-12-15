@@ -174,7 +174,9 @@ Use `.#vm` for an already expanded test disk.
 ## First boot
 
 Keep physical control during setup. Boot locally with Secure Boot enabled.
-The initrd creates root, home and swap and enrolls the TPM.
+The initrd creates encrypted `/var` and swap, provisions the home pool and
+enrolls the TPM. The root filesystem itself is temporary. Store documents
+inside your encrypted home.
 
 - **Enroll an additional disk recovery method immediately.** Choose the
   generated recovery key and record it securely off-device, or use a long,
@@ -188,14 +190,17 @@ The initrd creates root, home and swap and enrolls the TPM.
   cold boot before relying on the machine.
 
 ```sh
-sudo systemd-cryptenroll /dev/disk/by-designator/root-luks
+sudo systemd-cryptenroll /dev/disk/by-designator/var-luks
+systemd-id128 -u var-partition-uuid
+lsblk -ndo PARTUUID /dev/disk/by-designator/var-luks
 sudo bootctl status
 sudo veritysetup status usr
 systemctl --failed
 swapon --show
 ```
 
-See [desktop use](desktop.md) for apps and containers.
+The two partition UUID commands should agree. See [desktop use](desktop.md)
+for apps and containers.
 
 ## Update
 
@@ -236,7 +241,7 @@ method, sign in to the current trusted release and run the following.
 
 ```sh
 sudo image-reseal
-sudo systemd-cryptenroll /dev/disk/by-designator/root-luks
+sudo systemd-cryptenroll /dev/disk/by-designator/var-luks
 ```
 
 Supply the disk recovery secret when asked by cryptenroll. Check for both

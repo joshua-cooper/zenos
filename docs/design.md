@@ -16,7 +16,7 @@ with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 | [USB installation](../lib/installer.nix) | Signed installer, verified USB partitions, unused disk | New ESP, populated A and empty B |
 | [Assembly](../lib/layout.nix) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
 | [Installation](../lib/install.nix) | Assembled image, unused disk | Partitions copied with room for machine state |
-| [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted root and swap, home pool, local identity |
+| [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted `/var` and swap, home pool, local identity |
 | [Update](../lib/updates.nix) | Verified newer release | Inactive slot and counted boot entry, then a TPM policy commit |
 
 Build-time repart has just one data/hash/signature group. It defers the
@@ -42,18 +42,18 @@ No installation code runs during ordinary boots.
 | --- | --- | --- |
 | ESP | 1 GiB | FAT, systemd-boot, UKIs and PCR policy metadata |
 | A and B, each | 12 GiB + 192 MiB + 16 KiB | EROFS `/usr`, verity tree, CMS signature |
-| Swap | 128 GiB including LUKS metadata | Key stored only on encrypted root after provisioning |
-| Root | Weight 1, minimum 14 GiB + 192 MiB | LUKS2 with Btrfs, persistent `/var` including system Flatpaks and machines |
+| Swap | 128 GiB including LUKS metadata | Key stored only on encrypted `/var` after provisioning |
+| `/var` | Weight 1, minimum 14 GiB + 192 MiB | LUKS2 with Btrfs, including system Flatpaks and machines |
 | Home pool | Weight 2, minimum 1 GiB | Btrfs holding individually LUKS-encrypted homed images |
 
 The two weights apply to remaining capacity at provisioning. A larger
 `slotGiB` reserves more space in both slots, including 16 MiB per GiB for
-the tree. The encrypted root minimum also covers one staged slot and
+the tree. The minimum for `/var` also covers one staged slot and
 2 GiB of headroom for EFI files, metadata and state. Leave additional
 room for installed applications. A release that exceeds its slot fails to build. Increasing these
 sizes on an existing installation requires planning a migration.
 
-Only swap, root and home have initrd repart definitions. Repart runs on
+Only swap, `/var` and `/home` have initrd repart definitions. Repart runs on
 boot, including for reset. The installer can put a decimal GiB count in
 `loader/swap-gib` on the ESP. This untrusted hint can only size a new
 partition. Existing swap takes precedence. The hint survives factory reset.
@@ -70,7 +70,7 @@ inside a homed home, never loose in the pool.
    authorization and trust anchors. Kernel lockdown and signed modules
    are required. Nixpkgs rebuilds the kernel image with the module keys.
 2. [Dissection](https://www.freedesktop.org/software/systemd/man/262/systemd-gpt-auto-generator.html)
-   uses `root=dissect` and `mount.usr=dissect`. A signed image policy, label
+   uses `mount.usr=dissect` with a temporary root (`root=tmpfs`). A signed image policy, label
    filter and `rd.usrhash` select the right release even with two complete
    slots. The root hash determines the data and hash partition UUIDs.
 3. [The initrd](../lib/verity.nix) checks Secure Boot and measured boot,
@@ -79,14 +79,16 @@ inside a homed home, never loose in the pool.
    [systemd 262 retries unsigned activation](https://github.com/systemd/systemd/blob/v262.2/src/veritysetup/veritysetup.c#L419-L439)
    on failure. Mandatory [kernel signature verification](https://github.com/torvalds/linux/blob/v7.3/drivers/md/dm-verity-verify-sig.c)
    prevents that fallback. dm-verity checks blocks as they are read.
-4. Repart and root unlock depend on the verified `/usr` mount. The signed
-   configuration selects encrypted root and swap. A random swap key on root
+4. Repart and state unlock depend on the verified `/usr` mount. The signed
+   configuration selects encrypted `/var` and swap. A random swap key in `/var`
    allows one disk recovery method for both. The home password is independent.
-5. [The initrd](../lib/init.nix) bind-mounts `/usr/nix` and `/usr/etc` at
-   `/nix` and `/etc` read-only. It switches directly to systemd. Sysusers
-   creates system accounts on encrypted state alongside the password lock
-   and machine ID. No filesystem table, activation scripts, overlay mount,
-   runtime Nix daemon or store database are needed.
+5. [The initrd](../lib/init.nix) uses
+   [`systemd.mount-extra=`](https://www.freedesktop.org/software/systemd/man/262/systemd-fstab-generator.html)
+   for `/var`, read-only binds of `/usr/nix` and `/usr/etc` at `/nix` and
+   `/etc`, and the password lock. `x-initrd.mount` generates matching units
+   in both stages. The initrd switches directly to systemd. Sysusers creates
+   system accounts on encrypted state. No filesystem table, activation
+   scripts, overlay mount, runtime Nix daemon or store database are needed.
 
 ## Contents of /usr
 
@@ -102,15 +104,20 @@ masks and references to runtime state. The original store paths stay
 available for ELF interpreters, libraries and scripts. Tmpfiles provides
 the compatibility paths under `/run/current-system` and `/run/booted-system`.
 
-`systemd.machine_id=firmware` uses the firmware product UUID on this platform.
-Treat that identifier as private. The laptop sets `DEFAULT_HOSTNAME=zenos-$-????`
+[`systemd.machine_id=firmware`](https://www.freedesktop.org/software/systemd/man/262/machine-id.html)
+uses the firmware product UUID on this platform. PID 1 mounts the ID over
+an empty `/etc/machine-id`. Repart takes that same ID as its seed so the
+partition UUID for `/var` matches the
+[Discoverable Partitions Specification](https://uapi-group.org/specifications/specs/discoverable_partitions_specification/).
+Discovery skips a `/var` that belongs to a different machine. Treat the machine
+ID as private. The laptop sets `DEFAULT_HOSTNAME=zenos-$-????`
 and pins systemd's word list. The visible hostname is stable across updates
 and factory reset on the same firmware identity. A motherboard replacement
 can change it. Cloned VMs need unique SMBIOS UUIDs.
 
 ## TPM and update protocol
 
-[Root enrollment](../lib/policy.nix) combines three restrictions. See the
+[Enrollment for /var](../lib/policy.nix) combines three restrictions. See the
 [systemd PCR assignments](https://systemd.io/TPM2_PCR_MEASUREMENTS/) and
 [cryptenroll](https://www.freedesktop.org/software/systemd/man/262/systemd-cryptenroll.html).
 
@@ -122,7 +129,7 @@ can change it. Cloned VMs need unique SMBIOS UUIDs.
 
 PCR 0 and 2 change with firmware and option ROMs. They are outside this
 policy. There is no shim or MOK dependency. The system also measures boot
-phases, machine identity, root filesystem identity, hardware, verity, unlock
+phases, machine identity, `/var` filesystem identity, hardware, verity, unlock
 and logins. Later measurements can aid inspection and attestation. They
 cannot gate an unlock that already happened.
 
@@ -150,7 +157,7 @@ TPM or firmware changes.
   state after commit**. Firmware can boot older signed code. A recovery key
   holder can unlock state, and an attacker can wipe a disk. A power loss
   between the TPM NV write and the ESP write may require recovery.
-- The writable root, firmware, enrolled authorities, signing station and
+- Writable state, firmware, enrolled authorities, the signing station and
   administrators are trusted. LUKS protects confidentiality. dm-verity
   covers the system image. It does not authenticate writable data, Flatpaks
   or container downloads. The boot health check cannot prove a desktop is
