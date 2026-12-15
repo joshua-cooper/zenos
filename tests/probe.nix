@@ -93,7 +93,10 @@
       test /etc/os-release -ef /usr/etc/os-release
       test -x /usr/bin/bash
       test ! -L /usr/bin/bash
-      test -x /etc/systemd/system-environment-generators/env-generator
+      test ! -e /etc/systemd/system-environment-generators/env-generator
+      test ! -e /etc/systemd/generator-environment.json
+      systemd-run --quiet --wait --pipe /usr/bin/bash -ec 'sleep 0; command -v fsck.btrfs' |
+        grep -Fx /usr/bin/fsck.btrfs
       test -x /usr/lib/systemd/systemd
       test ! -L /usr/lib/systemd/systemd
       test -L /etc/systemd/system/default.target

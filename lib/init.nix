@@ -39,6 +39,10 @@ in
     };
   };
 
+  # The filesystem tools and systemd are already in /usr. Give PID 1,
+  # its generators and transient services the same static search path.
+  systemd.managerEnvironment.PATH = lib.mkForce "/usr/bin:/usr/sbin";
+  systemd.settings.Manager.DefaultEnvironment = "PATH=${config.systemd.managerEnvironment.PATH}";
   systemd.sysusers.enable = true;
   systemd.services.systemd-sysusers.serviceConfig.ExecStart = [
     ""
@@ -50,6 +54,8 @@ in
       mode = "direct-symlink";
     })
     // {
+      "systemd/generator-environment.json".enable = false;
+      "systemd/system-environment-generators/env-generator".enable = false;
       # nspawn opens the lock with O_NOFOLLOW. It needs a regular file.
       ".pwd.lock" = {
         text = "";
