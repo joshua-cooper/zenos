@@ -123,7 +123,7 @@ VM tests do not establish hardware compatibility. Start on a spare disk
 with a tested rescue path.
 
 - Check the firmware trust database, SHA-256 TPM event log, boot selection
-  and recovery after a cold start. Run `bootctl status`, `systemd-analyze
+  and recovery after a cold start. Run `bootctl status`, `sudo systemd-analyze
   nvpcrs` and `sudo veritysetup status usr`. Expect a signed mapping.
 - The Framework profile [disables DMA through PCI bridges during EFI handoff](https://github.com/torvalds/linux/blob/v7.3/drivers/firmware/efi/Kconfig#L197-L219).
   Test boot from USB and NVMe with your firmware and dock. If devices stop
