@@ -44,7 +44,7 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
       # SOURCE_DATE_EPOCH would override -T and preserve per-file timestamps.
       ${usr} |
         env -u SOURCE_DATE_EPOCH mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
-          -zzstd usr.raw
+          -zzstd,6 -C16384 -Eztailpacking --workers="$NIX_BUILD_CORES" usr.raw
 
       if (( $(stat -c %s usr.raw) > ${toString sizes.usr} * 1024**2 )); then
         echo "The compressed usr filesystem exceeds slotGiB" >&2
