@@ -16,6 +16,7 @@
       Type = "oneshot";
       StandardOutput = "journal+console";
     };
+    unitConfig.FailureAction = "poweroff-force";
     script = ''
       set -eux
       bootctl status --no-pager
@@ -33,13 +34,21 @@
       test "$(wc -l < /proc/swaps)" -eq 2
       test ! -e /run/current-system/sw/bin/nix
       if test -e /var/lib/image-probe; then stage=again; else stage=first; fi
-      touch /var/lib/image-probe
+      if test "$stage" = first; then
+        test ! -e /home/image-probe
+      else
+        test -e /home/image-probe
+      fi
+      touch /var/lib/image-probe /home/image-probe
       if test -b /dev/vdb; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update list
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update update
         umount /run/update
+      fi
+      if test "${config.system.image.version}" = 2 && test "$stage" = again; then
+        systemctl start systemd-factory-reset-request.service
       fi
       echo "PASS ${config.system.image.version} $stage"
       systemctl --no-block poweroff

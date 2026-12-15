@@ -32,11 +32,13 @@ pkgs.writeShellApplication {
       timeout 6m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd disk.raw "$@"
     }
     boot >first.log 2>&1
-    grep -F 'PASS 1 first' first.log
+    grep -F ']: PASS 1 first' first.log
     boot -drive if=virtio,format=raw,file=update.raw,readonly=on >install.log 2>&1
-    grep -F 'PASS 1 again' install.log
+    grep -F ']: PASS 1 again' install.log
     boot >after.log 2>&1
-    grep -F 'PASS 2 again' after.log
+    grep -F ']: PASS 2 again' after.log
+    boot >reset.log 2>&1
+    grep -F ']: PASS 2 first' reset.log
     python3 ${./tamper.py} zen_2_verity_sig
     boot >tampered.log 2>&1
     grep -F 'CMS Verification failure' tampered.log

@@ -2,11 +2,15 @@
 { config, pkgs, ... }:
 let
   inherit (config.boot.initrd.systemd) package;
-  # Delay unlocking until the authenticated usr mount is available.
-  afterUsr = {
+  # A reset replaces both partitions. Order after repart without tying
+  # the LUKS mappings to the lifetime of this initrd-only service.
+  unlock = {
     overrideStrategy = "asDropin";
     requires = [ "sysusr-usr.mount" ];
-    after = [ "sysusr-usr.mount" ];
+    after = [
+      "sysusr-usr.mount"
+      "systemd-repart.service"
+    ];
   };
   state = type: format: extra: {
     Partition = {
@@ -22,6 +26,17 @@ let
   swapSize = "${toString swapGiB}G";
 in
 {
+  # systemd 262 checks the reset flag on root but not on swap. Wait for
+  # systemd-factory-reset-complete to retrigger the replacement device.
+  boot.initrd.services.udev.packages = [
+    (pkgs.writeTextFile {
+      name = "luks-factory-reset";
+      destination = "/etc/udev/rules.d/89-luks-factory-reset.rules";
+      text = ''
+        ENV{DEVTYPE}=="partition", ENV{ID_FS_TYPE}=="crypto_LUKS", IMPORT{builtin}="factory_reset status"
+      '';
+    })
+  ];
   # Open swap before the signed enter-initrd policy expires.
   boot.initrd.luks.devices.swap = {
     device = "/dev/disk/by-designator/swap-luks";
@@ -32,8 +47,12 @@ in
     ];
   };
   boot.initrd.systemd = {
-    services."systemd-cryptsetup@root" = afterUsr;
-    services."systemd-cryptsetup@swap" = afterUsr;
+    services."systemd-cryptsetup@root" = unlock;
+    services."systemd-cryptsetup@swap" = unlock;
+    services.systemd-factory-reset-complete = {
+      overrideStrategy = "asDropin";
+      requires = [ "systemd-repart.service" ];
+    };
     tpm2.enable = true;
     contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
