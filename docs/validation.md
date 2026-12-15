@@ -97,7 +97,13 @@ is 200 GiB. The file is sparse. Actual writes still use host storage.
    firmware variables. Use `--usb` again to boot the
    [matching USB](operations.md#recover-after-a-motherboard-replacement)
    and rebind the disk. Verify a new hostname, the original file and a
-   second boot without the disk passphrase.
+   second boot without the disk passphrase. Compare the exact home size
+   with `sudo stat -c %s "/home/$USER.home"` before and after moving.
+6. On separate disposable copies with a working recovery passphrase,
+   rename `/boot/loader/pcrlock.json` or replace its contents with invalid
+   JSON. Each reboot should ask for the passphrase. Check the reason in
+   `sudo journalctl -b -u systemd-cryptsetup@var`, recover with
+   `sudo image-reseal` and verify another reboot unlocks automatically.
 
 Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
 the test isolated. This is unsuitable as a hardware enrollment procedure.
