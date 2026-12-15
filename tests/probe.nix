@@ -2,13 +2,15 @@
 {
   systemd.services.image-probe = {
     wantedBy = [ "multi-user.target" ];
+    unitConfig.DefaultDependencies = false;
     after = [
-      "local-fs.target"
-      "swap.target"
+      "multi-user.target"
+      "systemd-bless-boot.service"
     ];
     path = with pkgs; [
       util-linux
       cryptsetup
+      diffutils
       gnugrep
       systemd
     ];
@@ -32,14 +34,20 @@
       findmnt -rn -M /nix -t erofs -O ro
       findmnt -rn -M /home -t btrfs
       test "$(wc -l < /proc/swaps)" -eq 2
-      test ! -e /run/current-system/sw/bin/nix
+      systemctl is-active systemd-sysusers.service
+      for file in activate dry-activate prepare-root bin/switch-to-configuration sw/bin/nix; do
+        test ! -e "/run/current-system/$file"
+      done
+      test -s /etc/machine-id
       if test -e /var/lib/image-probe; then stage=again; else stage=first; fi
       if test "$stage" = first; then
         test ! -e /home/image-probe
       else
         test -e /home/image-probe
+        cmp /etc/machine-id /var/lib/image-probe
       fi
-      touch /var/lib/image-probe /home/image-probe
+      cp /etc/machine-id /var/lib/image-probe
+      touch /home/image-probe
       if test -b /dev/vdb; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update

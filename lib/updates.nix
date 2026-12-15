@@ -45,6 +45,10 @@ let
   ini = pkgs.formats.ini { };
 in
 {
+  # A failed boot must leave systemd-boot's attempt counter in place.
+  systemd.additionalUpstreamSystemUnits = [ "systemd-boot-check-no-failures.service" ];
+  systemd.services.systemd-boot-check-no-failures.requiredBy = [ "boot-complete.target" ];
+
   environment.etc = lib.mapAttrs' (
     name: entry:
     lib.nameValuePair "sysupdate.d/${name}.transfer" {

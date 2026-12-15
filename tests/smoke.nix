@@ -37,6 +37,7 @@ pkgs.writeShellApplication {
     grep -F ']: PASS 1 again' install.log
     boot >after.log 2>&1
     grep -F ']: PASS 2 again' after.log
+    grep -F "Marked boot as 'good'" after.log
     boot >reset.log 2>&1
     grep -F ']: PASS 2 first' reset.log
     python3 ${./tamper.py} zen_2_verity_sig
