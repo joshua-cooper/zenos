@@ -1,87 +1,87 @@
 # ZenOS
 
-Experimental image-based NixOS for x86-64 UEFI. Use a disposable VM. There is
-no recovery enrollment yet. A lost TPM or changed Secure Boot policy can make
-the encrypted state inaccessible.
+ZenOS builds an x86-64 UEFI appliance with NixOS. One signed release carries a
+unified kernel image (UKI), a boot manager, a read-only EROFS filesystem for
+`/usr`, a dm-verity tree and a detached signature. The Nix store lives in
+`/usr/nix`. The installed system has no Nix daemon or activation step.
 
-## Try it
+The [Framework profile](flake.nix) adds GNOME, Flatpak, systemd-homed and
+128 GiB of encrypted swap. The [image builder](lib/default.nix) is independent
+of that profile.
 
-With Nix flakes, KVM and a writable directory on a filesystem with several
-GiB free, run the following from this checkout.
+**Hardware status** — The install, update, rollback and reset paths have been
+tested in KVM with OVMF and a software TPM. A real Framework installation still
+needs firmware trust setup and hardware validation. Treat it as experimental.
+Kernel lockdown prevents hibernation on this build.
+
+## Try it without touching a disk
+
+On an x86-64 Linux host with Nix flakes, KVM access and a graphical session,
+choose a new directory outside the checkout.
+
+```sh
+nix run .#vm -- "$HOME/zenos-vm"
+```
+
+This boots the Framework image in a VM with its own Secure Boot keys, virtual
+TPM, firmware variables and sparse 200 GiB NVMe disk. Reuse the same directory
+to boot the same installation. On first boot, enroll a recovery method and
+create an administrator. Install apps from Flathub in GNOME Software.
+
+For the headless integration suite use a separate, **new** directory.
 
 ```sh
 nix run .#smoke -- "$HOME/zenos-test"
 ```
 
-Use a fresh directory. The test creates disposable private keys, firmware
-variables, TPM state, a sparse disk and serial logs there. Keep it outside
-the flake. Never enroll the VM keys in a real machine.
+The suite installs to a virtual disk, breaks an update, checks automatic
+fallback and repair, replays a pre-update disk against the updated TPM,
+reuses a slot and resets the machine. It also boots a volatile container from
+the host OS. The test creates private keys that must never be used on hardware.
 
-## Build
-
-```sh
-nix build                 # Framework EROFS and verity payload
-nix build .#signLaptop -o signer
-nix build .#assembleLaptop -o assembler
-```
-
-The signing executable and its Nix closure can travel to an offline host.
-Supply an external directory with PEM files `db.key`, `db.crt`, `pcr.key`,
-`verity.key` and `verity.crt`. The boot certificate must be trusted by the
-target firmware. No private key belongs in a Nix argument, derivation or
-source tree.
+## Build and operate
 
 ```sh
-signer/bin/sign-release /path/to/keys /path/to/new-release
-assembler/bin/assemble /path/to/new-release /path/to/new-disk.raw
+nix build
+ls result/bin
 ```
 
-Use a trusted release directory. Assembly currently assumes a 512-byte
-logical sector and creates a file sized for the ESP and both OS slots.
-An installation needs additional disk capacity for persistent partitions.
-The Framework profile allocates 128 GiB to the encrypted swap partition.
-LUKS metadata consumes some of that space.
+The result contains `sign-release`, `assemble` and `install-image`. Each is also
+available on its own as `.#sign`, `.#assemble` and `.#install`. Build
+`.#default.payload` to inspect the unsigned inputs.
 
-## Architecture
+- [Sign, install, update and recover](docs/operations.md)
+- [Use GNOME, Flatpak and containers](docs/desktop.md)
+- [Understand the storage layout and trust boundaries](docs/design.md)
+- [Reproduce the tests and check hardware](docs/validation.md)
 
-The design follows [Fitting Everything Together](https://0pointer.net/blog/fitting-everything-together.html).
-Compare [ParticleOS](https://github.com/systemd/particleos/tree/8d0da8c632b9b7894fb3f83f7983bc047b8dcccf)
-and the [GNOME OS build](https://gitlab.gnome.org/GNOME/gnome-build-meta/-/tree/fae3e8fcaa139b3aeea77a3a60a3d82258af041c).
-GNOME OS 51 uses paired data and hash slots. ParticleOS adds a signature
-partition and uses full image dissection. ZenOS selects one complete set by
-release label and pins the root hash in the UKI.
+## Build another system
 
-| Phase | Responsibility |
-| --- | --- |
-| Nix | Build a NixOS closure, pack it into EROFS, generate the verity tree and defer signing. |
-| Offline signer | Join the CMS signature, split update artifacts, sign the PCR policy, UKI and boot manager. |
-| Image assembly | Create an ESP, populate slot A and reserve slot B with matching capacities. |
-| Initrd | Discover and verify usr, create missing state partitions, unlock root and swap, bind the store and switch root. |
-| Running system | Use encrypted Btrfs for root including var. Keep home separate so homed can encrypt each user independently. |
+Add this flake as an input named `zenos`. A consumer can pass ordinary NixOS
+modules, including its own hardware support. This example uses the library's
+default 12 GiB slots and sets 8 GiB of swap.
 
-The library entry point is [lib/default.nix](lib/default.nix). It takes an
-image ID, a numeric release version and NixOS modules, with optional
-`swapGiB` and `slotGiB`. The [flake](flake.nix) shows both machine profiles.
-Use a new version for every release.
+```nix
+packages.x86_64-linux.default = zenos.lib.mkImage {
+  id = "example";
+  version = "1";
+  swapGiB = 8;
+  modules = [
+    {
+      system.stateVersion = "26.11";
+      boot.initrd.availableKernelModules = [ "nvme" "usbhid" "xhci_pci" ];
+      services.homed.enable = true;
+    }
+  ];
+};
+```
 
-### Trust and recovery
+Use a short lowercase ID starting with a letter. Digits and hyphens are
+allowed. Increase the dotted numeric version for every release. The GPT
+label `ID_VERSION_verity_sig` has a 36-character limit. Pick `slotGiB` and
+`swapGiB` before installation and keep them stable across updates.
 
-The [systemd 262.2 verity helper](https://github.com/systemd/systemd/blob/v262.2/src/veritysetup/veritysetup.c#L419-L439)
-can retry without a kernel-verified signature. The initrd therefore verifies
-the detached CMS signature against the UKI's exact certificate and hash
-before activating dm-verity. The kernel checks data blocks on access.
-
-The TPM policy combines PCR 7 with signed PCR 11 measurements during
-early boot. See [systemd's PCR assignments](https://systemd.io/TPM2_PCR_MEASUREMENTS/).
-Reusing a PCR signing key permits updates. It also permits old signed
-images. Boot counting and protecting the running sysupdate version do
-not provide cryptographic rollback protection.
-
-### Remaining gates
-
-- Verify updates, boot counting and interrupted transfers across both slots.
-- Test reset with disposable user data, including homed enrollment.
-- Design recovery and anti-rollback together before changing TPM policies.
-- Verify GDM, homed, Flatpak, firmware updates and suspend on the Framework.
-- Test authenticated hibernation under lockdown. Swap capacity alone cannot establish resume support.
-- Evaluate SELinux labeling and policy for the immutable closure and mutable state.
+The result is a derivation with `sign`, `assemble`, `install`, `payload` and
+`machine` attributes. The latter is the evaluated NixOS system. Copying
+[lib/](lib/) and importing it with `import ./lib { inherit nixpkgs; }` gives the
+same builder. Use the pinned Nixpkgs revision as the compatibility baseline.

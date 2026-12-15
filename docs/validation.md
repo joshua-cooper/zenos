@@ -1,0 +1,95 @@
+# Validation
+
+Use an x86-64 Linux machine with flakes and access to `/dev/kvm`. The tests
+bring QEMU, OVMF, swtpm and the signing tools. No host TPM, firmware writes,
+loop devices or root privileges are needed. Use private directories outside
+the checkout. Allow ample space for the Nix store and sparse images.
+
+## Build checks
+
+```sh
+nix flake check
+nix build
+nix build .#default.payload --no-link
+nix build .#default.payload --no-link --rebuild
+```
+
+The last command asks Nix to reproduce the unsigned output. The signed
+artifacts, GPT and first-boot state are outside that reproducibility check.
+
+## Automated boots
+
+```sh
+nix run .#smoke -- "$HOME/zenos-test"
+```
+
+[The suite](../tests/smoke.sh) needs a new directory. It builds three small
+releases with the same library as the laptop. It keeps the logs, private
+test keys, disks, EFI variables and TPM state together for inspection.
+The exit status is authoritative. Some guests fail deliberately.
+
+| Logs | Check |
+| --- | --- |
+| `rejected.log` | Last of several negative tests for manifest, size and checksum verification |
+| `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
+| `live/installer.log` | Reject a busy target and an incorrect confirmation, then install on a whole virtual disk |
+| `first.log` and `install.log` | Provision, unlock, verify mounts and TPM policy, retain state and stage B |
+| `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
+| `repair.log`, `after.log` and `commit.log` | Restage B, bless it and retry a deliberately deferred policy commit |
+| `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |
+| `reuse.log` and `request.log` | Reuse A, authenticate a homed user in a volatile container and reject a signed downgrade |
+| `reset.log` | Recreate state and verify the previous home and markers are gone |
+
+[The guest probe](../tests/probe.nix) checks more than boot success. It
+inspects kernel lockdown, signature enforcement, the sealed verity keyring,
+TPM token fields, encrypted swap, systemd measurements, identity and the
+absence of activation and switching scripts.
+
+## GNOME and recovery
+
+```sh
+nix run .#vm -- "$HOME/zenos-vm"
+```
+
+The desktop VM uses NVMe, an emulated Intel IOMMU, 8 GiB RAM, a 200 GiB
+sparse disk, virtual graphics and user-mode networking. Close it by shutting
+down the guest. A second run reuses the existing disk even if the flake has
+changed. Use a new directory for a fresh build.
+
+1. Enroll a test disk passphrase. Create the first user and log into GNOME.
+   Check `systemctl --failed` and `systemctl --user --failed`.
+2. Open Files and Software. Install a Flatpak, start it and exercise a file
+   chooser. Add an IBus input source and enter non-Latin text. Check the
+   [container recipes](desktop.md).
+3. Create a file in the home, change the time zone and reboot. Check automatic
+   unlock, login, hostname and the persisted settings.
+4. In a disposable VM with a known recovery method, shut down completely.
+   Move the VM's `tpm` directory aside and create an empty `tpm` directory
+   in its place. Keep the disk, UUID and firmware variables. Follow the
+   [recovery steps](operations.md#recover-tpm-unlock) and verify that the
+   next boot unlocks automatically. Never do this to a physical TPM.
+
+Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
+the test isolated. This is unsuitable as a hardware enrollment procedure.
+Retire private test directories when finished.
+
+## Before daily use on the Framework
+
+VM tests do not establish hardware compatibility. Start on a spare disk
+with a tested rescue path.
+
+- Check the firmware trust database, SHA-256 TPM event log, boot selection
+  and recovery after a cold start. Run `bootctl status`, `systemd-analyze
+  nvpcrs` and `sudo veritysetup status usr`. Expect a signed mapping.
+- Inspect `journalctl -b -k` for firmware or driver errors. Verify Intel
+  IOMMU translation, strict invalidation and USB4 device authorization.
+  Test the internal keyboard in the recovery wizard.
+- Exercise the panel, external displays, sleep and wake, charging, Wi-Fi,
+  Bluetooth, speakers, microphone, camera, touchpad and fingerprint sensor.
+  Test firmware updates only with backups and a working recovery method.
+- Verify encrypted swap capacity and that hibernation stays unavailable
+  under lockdown. Confirm a powered-off home cannot be opened without
+  credentials.
+- Test an actual signed update while preserving a user file and Flatpak.
+  Verify the boot and TPM commit logs. Keep destructive fallback, replay and
+  factory-reset testing on expendable disks.
