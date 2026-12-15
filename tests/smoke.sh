@@ -72,13 +72,17 @@ mkdir live
   boot installer.raw -drive if=virtio,format=raw,file=media.raw,readonly=on \
     -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
   grep -F 'Expected an unused' installer.log
+  grep -F 'Confirmation did not match' installer.log
   grep -F 'Expected a swap size' installer.log
   grep -F 'Disk too small' installer.log
-  grep -F 'Installed zen_1 on /dev/vdc.' installer.log
   if grep -Fq 'Read-only file system' installer.log; then exit 1; fi
   grep -F ']: PASS installer' installer.log
 )
 
+sfdisk --json disk.raw | jq -e '
+  [.partitiontable.partitions[].name] ==
+    ["esp", "zen_1", "zen_1_verity", "zen_1_verity_sig", "_empty", "_empty", "_empty"]
+' >/dev/null
 boot disk.raw >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
 cp --reflink=auto disk.raw before-reseal.raw
