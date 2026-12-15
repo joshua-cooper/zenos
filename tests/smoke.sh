@@ -61,6 +61,7 @@ mkdir live
   boot installer.raw -drive if=virtio,format=raw,file=media.raw,readonly=on \
     -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
   grep -F 'Expected an unused' installer.log
+  grep -F 'Expected a swap size' installer.log
   grep -F ']: PASS installer' installer.log
 )
 
@@ -68,13 +69,17 @@ boot disk.raw >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
 cp --reflink=auto disk.raw old.raw
 media=if=virtio,format=raw,file=update.raw,readonly=on
+# Installed geometry must survive the loss of the provisioning hint.
+offset=$(sfdisk --json disk.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
+esp=disk.raw@@$offset
+mren -i "$esp" ::/loader/swap-gib ::/loader/swap-backup
 boot disk.raw -drive "$media" >install.log 2>&1
 grep -F ']: PASS 1 again' install.log
 check_slots
+mren -i "$esp" ::/loader/swap-backup ::/loader/swap-gib
 
 # Reproduce the temporary EFI filename left by an interrupted acquisition.
-offset=$(sfdisk --json disk.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
-mren -i "disk.raw@@$offset" ::/EFI/Linux/zen_2+3-0.efi ::/EFI/Linux/.sysupdate.partial.zen_2+3-0.efi
+mren -i "$esp" ::/EFI/Linux/zen_2+3-0.efi ::/EFI/Linux/.sysupdate.partial.zen_2+3-0.efi
 boot disk.raw -drive "$media" >retry.log 2>&1
 grep -F ']: PASS 1 again' retry.log
 check_slots

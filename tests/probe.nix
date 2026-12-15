@@ -64,6 +64,7 @@
       if keyctl link "$probe" %:.dm-verity; then exit 1; fi
       cryptsetup status root
       cryptsetup status swap
+      test "$(blockdev --getsize64 /dev/disk/by-designator/swap-luks)" = $((2 * 1024**3))
       key=/var/lib/cryptsetup-keys.d/swap.key
       test "$(stat -c %a:%u:%s "$key")" = 600:0:64
       test ! -e /run/repart/swap.key

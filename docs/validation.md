@@ -32,8 +32,8 @@ The exit status is authoritative. Some guests fail deliberately.
 | --- | --- |
 | `rejected.log` | Last of several negative tests for manifest, size and checksum verification |
 | `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
-| `live/installer.log` | Reject a busy target and an incorrect confirmation, then install on a whole virtual disk |
-| `first.log` and `install.log` | Provision, unlock, verify mounts and TPM policy, retain state and stage B |
+| `live/installer.log` | Reject a busy target, incorrect confirmation and invalid swap size, then install with 2 GiB of swap |
+| `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
 | `repair.log`, `after.log` and `commit.log` | Restage B, bless it and retry a deliberately deferred policy commit |
