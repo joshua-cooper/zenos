@@ -73,6 +73,17 @@ in
   environment.etc.colord.source = pkgs.emptyDirectory;
   systemd.services.avahi-daemon.serviceConfig.ConfigurationDirectoryMode = "0555";
   systemd.services.colord.serviceConfig.ConfigurationDirectoryMode = "0555";
+  # timedated replaces a symlink atomically when GNOME changes time zone.
+  environment.etc.localtime = {
+    source = "/var/lib/systemd/timedate/localtime";
+    mode = "direct-symlink";
+  };
+  systemd.tmpfiles.settings.timedate."/var/lib/systemd/timedate/localtime".L.argument =
+    "/etc/zoneinfo/UTC";
+  systemd.services.systemd-timedated = {
+    environment.SYSTEMD_ETC_LOCALTIME = "/var/lib/systemd/timedate/localtime";
+    serviceConfig.StateDirectory = "systemd/timedate";
+  };
   # Only the user created by the console wizard administers this laptop.
   systemd.services.systemd-homed-firstboot = {
     overrideStrategy = "asDropin";
