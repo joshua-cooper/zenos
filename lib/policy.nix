@@ -2,6 +2,7 @@
 { config, pkgs, ... }:
 let
   inherit (config.systemd) package;
+  udevadm = "${config.boot.initrd.systemd.package}/bin/udevadm";
   current = "/boot/EFI/Linux/${config.system.image.id}_${config.system.image.version}.efi";
   pcrlock = "${package}/lib/systemd/systemd-pcrlock";
   makePolicy = pkgs.writeShellScript "make-image-policy" ''
@@ -42,6 +43,12 @@ let
   '';
   prepare = pkgs.writeShellScript "prepare-image-policy" ''
     set -euo pipefail
+    # The ESP may appear before the LUKS links. Wait just for the
+    # partitions on its disk before deciding this is a fresh install.
+    esp=$(${udevadm} info --query=path /dev/disk/by-designator/esp)
+    partitions=(/sys"''${esp%/*}"/*/partition)
+    ${udevadm} wait --timeout=60 "''${partitions[@]%/partition}"
+
     if test -b /dev/disk/by-designator/var-luks; then
       # A missing policy on a provisioned machine requires recovery.
       if test -s /efi/loader/pcrlock.json; then
