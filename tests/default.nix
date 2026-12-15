@@ -27,6 +27,7 @@ in
       coreutils
       diffutils
       openssl
+      systemdUkify
       python3
       python3Packages.virt-firmware
       util-linux

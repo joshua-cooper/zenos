@@ -7,6 +7,7 @@ pkgs.writeShellApplication {
   runtimeInputs = with pkgs; [
     coreutils
     openssl
+    systemdUkify
     python3Packages.virt-firmware
     util-linux
     qemu_kvm
