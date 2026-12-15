@@ -122,6 +122,41 @@ Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
 the test isolated. This is unsuitable as a hardware enrollment procedure.
 Retire private test directories when finished.
 
+### Update a desktop VM
+
+Keep a file and a Flatpak to check after the update. Shut down the VM,
+increase the laptop `version` in [flake.nix](../flake.nix) and build again.
+Use the test keys from this VM. Use a fresh `update` directory each time.
+
+```sh
+vm="$HOME/zenos-vm"
+nix build
+result/bin/sign-release "$vm/keys" "$vm/update"
+nix run .#vm -- --share-update "$vm"
+```
+
+This exposes only `update` as a [read-only 9p share](https://www.qemu.org/docs/master/system/invocation.html).
+Inside the guest, stage the update and shut down.
+
+```sh
+sudo mount --mkdir -t 9p -o trans=virtio,msize=512000,ro,nodev,nosuid,noexec release /run/release
+sudo image-update /run/release
+systemctl poweroff
+```
+
+To test a failed greeter before the successful boot, run the VM once
+without a graphics card. Sign in on the serial console, wait for
+`gdm-ready.service` to time out and check that the new entry in
+`sudo bootctl list` still has two tries left. Shut down with
+`sudo systemctl poweroff`.
+
+```sh
+VM_VGA=none QEMU_DISPLAY=none nix run .#vm -- "$vm"
+```
+
+Boot normally with `nix run .#vm -- "$vm"`. Follow the
+[update checks](operations.md#update) and verify the file and Flatpak.
+
 ### Wi-Fi without physical radios
 
 In a disposable desktop VM, use two simulated radios. Let both appear in
