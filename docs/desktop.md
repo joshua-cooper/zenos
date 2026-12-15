@@ -26,6 +26,13 @@ sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G \
 The extra account has no administrator group by default. Adjust the example
 size to fit available space on `/home`.
 
+**Locking the screen or suspending leaves the home key in memory.**
+GNOME's lock screen runs inside the session. Suspending the home requires
+[reauthentication from outside that session](https://www.freedesktop.org/software/systemd/man/262/pam_systemd_home.html)
+to avoid hanging on home access. Close all sessions and containers using
+the home and log out to let homed deactivate it. Power off before leaving
+the laptop unattended if access to its memory is a concern.
+
 Use **Settings → Keyboard → Input Sources** to add layouts or IBus engines.
 Switch with Super+Space. Engines include Pinyin, Chewing, Hangul, Mozc,
 Bamboo and m17n. Per-user settings live in the home. Choose the time zone in
