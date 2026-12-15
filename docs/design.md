@@ -34,7 +34,9 @@ An explicit [repart layout](../lib/layout.nix) uses
 [`CopyBlocks=auto`](https://www.freedesktop.org/software/systemd/man/262/repart.d.html)
 to copy the authenticated release from the boot disk. It verifies the
 source before disk selection. Before asking to erase a disk, the USB
-installer checks for an active SHA-256 bank and runs
+installer checks for an active SHA-256 bank, verifies
+[TPM command support](https://www.freedesktop.org/software/systemd/man/262/systemd-pcrlock.html#is-supported)
+including `PolicyAuthorizeNV`, and runs
 [`systemd-pcrlock predict`](https://www.freedesktop.org/software/systemd/man/262/systemd-pcrlock.html)
 against the measured installer. It uses the [same strict checks](../lib/pcrlock.nix)
 as the installed OS without allocating a policy index. This cannot guarantee

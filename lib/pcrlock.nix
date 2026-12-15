@@ -15,6 +15,11 @@ let
     ${pcrlock} --pcrlock="$dir/620-authority.pcrlock" lock-secureboot-authority
     if [[ $1 == --check ]]; then
       # Check the installer measurements without allocating an NV index.
+      # predict alone succeeds even if this TPM lacks PolicyAuthorizeNV.
+      if ! ${pcrlock} --quiet is-supported; then
+        echo "The TPM must support SHA-256 and PolicyAuthorizeNV for pcrlock." >&2
+        exit 1
+      fi
       action=(predict)
     else
       # Check the FAT destination and reserve one credential's worth of

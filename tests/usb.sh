@@ -54,6 +54,17 @@ dialog bank.log 'Destination disk' /dev/vda
 grep -F 'A TPM with an active SHA-256 bank is required' bank.log
 mv tpm tpm-sha384
 
+# Keep SHA-256 active but remove TPM2_CC_PolicyAuthorizeNV (0x192).
+profile=$(swtpm socket --tpm2 --print-profiles | jq -c '
+  .AvailableProfiles[] | select(.Name == "custom") |
+  {Name, Commands: (.Commands | sub("0x17a-0x193"; "0x17a-0x191,0x193"))}
+')
+mkdir tpm
+swtpm_setup --tpm2 --tpmstate "$PWD/tpm" --pcr-banks sha256 --profile "$profile" --logfile setup.log
+dialog obsolete.log 'Destination disk' /dev/vda
+grep -F 'must support SHA-256 and PolicyAuthorizeNV' obsolete.log
+mv tpm tpm-obsolete
+
 # An extra credential changes PCR 12 without invalidating Secure Boot.
 esp="disk.raw@@$offset"
 mmd -i "$esp" ::EFI/BOOT/BOOTX64.EFI.extra.d
