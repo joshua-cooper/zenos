@@ -15,6 +15,10 @@ in
   };
   boot.initrd.systemd.contents."/etc/systemd/hostname-wordlist/1".source = worlds;
   environment.etc."systemd/hostname-wordlist/1".source = worlds;
+  # Keep inactive OS partitions out of Files and the portal file chooser.
+  services.udev.extraRules = ''
+    ENV{ID_DISSECT_IMAGE}!="", ENV{ID_PART_ENTRY_NAME}=="_empty|${config.system.image.id}_*", ENV{UDISKS_IGNORE}="1"
+  '';
   i18n = {
     extraLocales = "all";
     inputMethod.ibus.engines = with pkgs.ibus-engines; [
