@@ -8,6 +8,7 @@
 let
   inherit (config.systemd) package;
   pending = "image-pending/${config.system.image.version}";
+  verify = "${pkgs.cryptsetup}/bin/veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity --root-hash-file=/run/image/usrhash";
   # An explicit source keeps local releases usable before there is a server.
   transfer = pattern: target: {
     Transfer.ProtectVersion = "%A";
@@ -66,7 +67,7 @@ in
     StateDirectory = pending;
     ExecStartPre = [
       # Include blocks that normal startup never reads.
-      "${pkgs.cryptsetup}/bin/veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity --root-hash-file=/run/image/usrhash"
+      verify
       "${pkgs.coreutils}/bin/sync -f /var/lib/${pending}"
     ];
   };
@@ -94,7 +95,10 @@ in
       ${pkgs.util-linux}/bin/flock -w 60 9
       # StateDirectory is created even if verification or blessing fails.
       case $(${package}/lib/systemd/systemd-bless-boot status) in
-        good|clean) ;;
+        good) ;;
+        # The previous boot renamed the entry. Recheck the disk before
+        # retiring the fallback, since this boot skipped blessing.
+        clean) ${verify} ;;
         *) echo "Boot entry not accepted. Retaining the previous TPM policy." >&2; exit 1 ;;
       esac
       ${config.system.build.imagePolicy}/bin/image-policy

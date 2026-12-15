@@ -135,6 +135,12 @@ mdel -i "$esp" ::/loader/fail-health
 boot disk.raw >after.log 2>&1
 grep -F ']: PASS 2 again' after.log
 grep -F "Marked boot as 'good'" after.log
+# The entry is now uncounted but the TPM still accepts either slot.
+python3 "$tests/tamper.py" zen_2 8388608
+boot disk.raw >interrupted.log 2>&1
+grep -F 'Verification failed at position 8388608.' interrupted.log
+mcopy -i "$esp" ::/loader/pcrlock.json - | cmp before-check.json -
+python3 "$tests/tamper.py" zen_2 8388608
 boot disk.raw >commit.log 2>&1
 grep -F ']: PASS 2 again' commit.log
 grep -F 'Finished Commit the booted image' commit.log

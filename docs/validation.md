@@ -48,7 +48,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
 | `repair.log` and `incomplete.log` | Restage B, alter data outside its header and check the full scan prevents blessing and preserves the TPM policy |
 | `unhealthy.log` | Check that a failed system service leaves the attempt counter in place |
-| `after.log` and `commit.log` | Bless a healthy B and retry a deliberately deferred policy commit |
+| `after.log`, `interrupted.log` and `commit.log` | Bless a healthy B, detect damage before a deferred policy commit and retry after repair |
 | `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |
 | `reuse.log` and `request.log` | Reuse A, allocate a managed user namespace, authenticate a homed user in a volatile container and reject a signed downgrade |
 | `reset.log` and `retired-reset.log` | Recreate state, check the previous home and markers are gone and deny automatic unlock of the old disk |

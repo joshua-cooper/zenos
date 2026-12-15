@@ -193,8 +193,9 @@ changing the policy.
 4. `image-commit.service` checks the
    [entry status](https://www.freedesktop.org/software/systemd/man/262/systemd-bless-boot.service.html).
    It narrows the TPM policy to the booted UKI and updates the boot manager
-   only after successful blessing. A later uncounted boot can finish an
-   interrupted commit. Ordinary boots keep on-demand verity checks.
+   only after successful blessing. A later uncounted boot repeats the
+   full scan before finishing an interrupted commit. Ordinary boots keep
+   on-demand verity checks.
 
 Replacing a TPM slot in a LUKS header leaves older copies of the header
 usable with their original TPM policy. On the same TPM, `image-reseal`
