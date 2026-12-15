@@ -8,7 +8,9 @@ for _ in {1..100}; do [[ -S tpm/socket ]] && break; sleep .02; done
 firmware=$1
 image=$2
 shift 2
+if [[ ! -e uuid ]]; then uuidgen > uuid; fi
 qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host,-waitpkg -m 4096 -smp 2 \
+    -uuid "$(<uuid)" \
     -global driver=cfi.pflash01,property=secure,value=on \
     -drive if=pflash,format=raw,readonly=on,file="$firmware" \
     -drive if=pflash,format=raw,file=vars.fd \

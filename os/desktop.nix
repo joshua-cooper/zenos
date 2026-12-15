@@ -1,10 +1,20 @@
 { config, pkgs, ... }:
+let
+  # Changing the word list would rename machines on update.
+  worlds = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/systemd/systemd/v262.2/hostname-wordlist/worlds";
+    hash = "sha256-J91HsJ7LhELSYYwBA91u7osSdD0N2TFEjeDW6in4wIM=";
+  };
+in
 {
   system.stateVersion = "26.11";
   system.nixos = {
     distroId = "zenos";
     distroName = "ZenOS";
+    extraOSReleaseArgs.DEFAULT_HOSTNAME = "zenos-$-????";
   };
+  boot.initrd.systemd.contents."/etc/systemd/hostname-wordlist/1".source = worlds;
+  environment.etc."systemd/hostname-wordlist/1".source = worlds;
   networking.networkmanager.enable = true;
   services = {
     desktopManager.gnome.enable = true;

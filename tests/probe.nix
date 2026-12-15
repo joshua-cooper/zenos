@@ -38,7 +38,8 @@
       for file in activate dry-activate prepare-root bin/switch-to-configuration sw/bin/nix; do
         test ! -e "/run/current-system/$file"
       done
-      test -s /etc/machine-id
+      test "$(cat /etc/machine-id)" = "$(tr -d '-' </sys/class/dmi/id/product_uuid | tr A-F a-f)"
+      grep -Ex 'zen-[0-9a-f]{6}' /proc/sys/kernel/hostname
       if test -e /var/lib/image-probe; then stage=again; else stage=first; fi
       if test "$stage" = first; then
         test ! -e /home/image-probe

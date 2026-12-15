@@ -3,7 +3,7 @@
   version,
   swapGiB,
 }:
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   # Nixpkgs signs modules with deterministic per-module certificates.
   kernelImage = config.boot.kernelPackages.rebuildImage {
@@ -18,6 +18,7 @@ in
   ];
   system = {
     image = { inherit id version; };
+    nixos.extraOSReleaseArgs.DEFAULT_HOSTNAME = lib.mkDefault "${id}-??????";
     nixos-init.enable = true;
     etc.overlay.enable = true;
     activatable = false;
@@ -25,6 +26,7 @@ in
   };
   systemd.sysusers.enable = true;
   nix.enable = false;
+  networking.hostName = lib.mkDefault "";
   documentation.nixos.enable = false;
   environment.usrbinenv = null;
   boot.loader.grub.enable = false;
@@ -56,6 +58,7 @@ in
     "tpm_crb"
   ];
   boot.kernelParams = [
+    "systemd.machine_id=firmware"
     "module.sig_enforce=1"
     "lockdown=integrity"
     "root=dissect"
