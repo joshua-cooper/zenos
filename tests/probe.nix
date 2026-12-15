@@ -32,6 +32,7 @@
       swapon --show
       findmnt -rn -M /usr -t erofs -O ro
       findmnt -rn -M /nix -t erofs -O ro
+      findmnt -rn -M /etc -t overlay -O ro
       findmnt -rn -M /home -t btrfs
       test "$(wc -l < /proc/swaps)" -eq 2
       systemctl is-active systemd-sysusers.service

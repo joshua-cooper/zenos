@@ -56,7 +56,18 @@ in
     tpm2.enable = true;
     contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
-    services.systemd-cryptenroll-firstboot.wantedBy = [ "initrd.target" ];
+    # An uninitialized machine-id is nonempty. Use the persisted sysusers
+    # database as the first boot indicator for this initrd wizard.
+    services.systemd-cryptenroll-firstboot = {
+      wantedBy = [ "initrd.target" ];
+      unitConfig = {
+        ConditionFileNotEmpty = [
+          ""
+          "!/sysroot/var/lib/nixos/etc/passwd"
+        ];
+        ConditionPathIsEncrypted = "/sysroot/var";
+      };
+    };
     sockets.systemd-mute-console.wantedBy = [ "sockets.target" ];
     additionalUpstreamUnits = [
       "initrd-usr-fs.target"
@@ -73,6 +84,7 @@ in
       "${package}/bin/systemd-repart"
     ];
     extraBin.mkswap = "${pkgs.util-linux}/bin/mkswap";
+    contents."/etc/factory/machine-id".text = "uninitialized\n";
     contents."/etc/repart.d".source = pkgs.linkFarm "state.d" {
       "50-swap.conf" = ini.generate "swap.conf" (
         state "swap" "swap" {
@@ -85,6 +97,7 @@ in
         state "root" "btrfs" {
           Encrypt = "tpm2";
           Weight = 1000;
+          CopyFiles = "/etc/factory/machine-id:/var/lib/nixos/machine-id";
           MakeDirectories = "/var/log/journal";
         }
       );
@@ -110,7 +123,7 @@ in
       serviceConfig.ExecStart = [
         ""
         (builtins.concatStringsSep " " [
-          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d"
+          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/"
           "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])

@@ -3,11 +3,27 @@
   version,
   swapGiB,
 }:
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Nixpkgs signs modules with deterministic per-module certificates.
   kernelImage = config.boot.kernelPackages.rebuildImage {
     inherit (config.system) modulesTree;
+  };
+  bind = source: target: options: mount: {
+    what = "/sysroot${source}";
+    where = "/sysroot${target}";
+    type = "none";
+    inherit options;
+    requiredBy = [ "initrd-fs.target" ];
+    before = [ "initrd-fs.target" ];
+    requires = [ mount ];
+    after = [ mount ];
+    unitConfig.DefaultDependencies = false;
   };
 in
 {
@@ -20,30 +36,32 @@ in
     image = { inherit id version; };
     nixos.extraOSReleaseArgs.DEFAULT_HOSTNAME = lib.mkDefault "${id}-??????";
     nixos-init.enable = true;
-    etc.overlay.enable = true;
+    etc.overlay = {
+      enable = true;
+      mutable = false;
+    };
     activatable = false;
     switch.enable = false;
   };
   systemd.sysusers.enable = true;
   nix.enable = false;
   networking.hostName = lib.mkDefault "";
+  services.resolved.enable = lib.mkDefault true;
   documentation.nixos.enable = false;
   environment.usrbinenv = null;
+  # Match sysusers' password database location for lckpwdf(3) callers.
+  environment.etc.".pwd.lock".source = "/var/lib/nixos/etc/.pwd.lock";
+  # The upstream rules also try to create directories in read-only /etc.
+  environment.etc."tmpfiles.d/credstore.conf".text = ''
+    z /run/credstore 0700 root root
+    z /run/credstore.encrypted 0700 root root
+  '';
   boot.loader.grub.enable = false;
   boot.initrd.systemd = {
     root = null;
     mounts = [
-      {
-        what = "/sysroot/usr/nix";
-        where = "/sysroot/nix";
-        type = "none";
-        options = "bind,ro";
-        requiredBy = [ "initrd-fs.target" ];
-        before = [ "initrd-fs.target" ];
-        requires = [ "sysroot-usr.mount" ];
-        after = [ "sysroot-usr.mount" ];
-        unitConfig.DefaultDependencies = false;
-      }
+      (bind "/usr/nix" "/nix" "bind,ro" "sysroot-usr.mount")
+      (bind "/var/lib/nixos/machine-id" "/etc/machine-id" "bind" "sysroot-etc.mount")
     ];
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;
@@ -55,7 +73,6 @@ in
   boot.initrd.availableKernelModules = [
     "dm_verity"
     "dm_crypt"
-    "tpm_crb"
   ];
   boot.kernelParams = [
     "systemd.machine_id=firmware"
