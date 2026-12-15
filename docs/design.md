@@ -33,7 +33,15 @@ and verity checks. It has no PCR 11 signature authorizing state unlock.
 An explicit [repart layout](../lib/layout.nix) uses
 [`CopyBlocks=auto`](https://www.freedesktop.org/software/systemd/man/262/repart.d.html)
 to copy the authenticated release from the boot disk. It verifies the
-source before disk selection. Both installers [read the target back](../lib/target.sh)
+source before disk selection. Before asking to erase a disk, the USB
+installer checks for an active SHA-256 bank and runs
+[`systemd-pcrlock predict`](https://www.freedesktop.org/software/systemd/man/262/systemd-pcrlock.html)
+against the measured installer. It uses the [same strict checks](../lib/pcrlock.nix)
+as the installed OS without allocating a policy index. This cannot guarantee
+the installed boot path will measure correctly or the TPM will have enough
+free NV space for provisioning.
+
+Both installers [read the target back](../lib/target.sh)
 after writing. They compare every boot file and the signature partition
 with trusted copies and verify the data and tree against the signed hash.
 No installation code runs during ordinary boots.

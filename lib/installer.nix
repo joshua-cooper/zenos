@@ -23,6 +23,7 @@ let
     name = "install-from-usb";
     runtimeEnv = {
       inherit release;
+      inherit (config.system.build) imagePcrlock;
       defaultSwap = swapGiB;
       minimumMiB = layout.sizes.minimum;
     };
@@ -35,7 +36,10 @@ let
   # A distinct initrd can install the signed system but cannot unlock
   # existing state. It receives no PCR 11 authorization.
   installer = { config, ... }: {
-    imports = [ ./verity.nix ];
+    imports = [
+      ./verity.nix
+      ./pcrlock.nix
+    ];
     nixpkgs.pkgs = pkgs;
     system.stateVersion = host.system.stateVersion;
     boot = {
@@ -66,7 +70,8 @@ let
         systemd = {
           root = null;
           emergencyAccess = false;
-          tpm2.enable = true;
+          # Leave persistent TPM setup to the installed system.
+          services.systemd-tpm2-setup-early.enable = false;
           contents."/etc/install.d".source = layout.target;
           initrdBin = with pkgs; [
             coreutils
@@ -93,6 +98,8 @@ let
             requires = [
               "sysusr-usr.mount"
               "sysinit.target"
+              "systemd-pcrosseparator.service"
+              "systemd-pcrphase-initrd.service"
             ];
             after = [
               "sysusr-usr.mount"

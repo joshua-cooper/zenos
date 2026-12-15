@@ -112,9 +112,8 @@ public keys only.
 1. Check for a stable, valid SMBIOS product UUID, UEFI Secure Boot in
    user mode and TPM 2.0 with a SHA-256 bank. Add the public Secure Boot
    certificate (`db.cer` for DER) to the firmware **db** using a supported
-   owner enrollment method. The USB
-   image includes `db.cer` at the root of its EFI partition for firmware
-   that can import a certificate from a file. This partition is writable.
+   owner enrollment method. Firmware that supports file import can read
+   `db.cer` from the root of the USB's writable EFI partition.
    Compare the SHA-256 fingerprint with the one printed by the offline
    signer, using an independent record. The installer never enrolls keys.
    Linux needs the certificate in its platform keyring to
@@ -138,8 +137,10 @@ public keys only.
 2. Boot the USB drive from the UEFI boot menu with Secure Boot enabled.
    The installer checks the full image before asking for a destination.
    Compare the listed disks with your records. An empty destination cancels.
-3. Enter the whole-disk path exactly as shown. Press Enter for the default
-   128 GiB swap or type a whole number of GiB. Check the displayed partitions
+3. Enter the whole-disk path exactly as shown. The installer checks the
+   TPM bank and measured boot log before offering to erase the disk.
+   Press Enter for 128 GiB of swap or type another whole number of GiB.
+   Check the displayed partitions
    and type the exact `ERASE` confirmation only for the intended disk.
 4. Wait for the installer to read back the boot files, signature and
    verified filesystem. After **Installed**, press Enter to power off,

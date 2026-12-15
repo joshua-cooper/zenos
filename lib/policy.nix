@@ -5,26 +5,7 @@ let
   udevadm = "${config.boot.initrd.systemd.package}/bin/udevadm";
   current = "/boot/EFI/Linux/${config.system.image.id}_${config.system.image.version}.efi";
   pcrlock = "${package}/lib/systemd/systemd-pcrlock";
-  makePolicy = pkgs.writeShellScript "make-image-policy" ''
-    set -euo pipefail
-    target=$1
-    shift
-    dir=$(${pkgs.coreutils}/bin/mktemp -d /run/measure.XXXXXX)
-    trap '${pkgs.coreutils}/bin/rm -rf "$dir"' EXIT
-    ${pcrlock} --pcrlock="$dir/240-policy.pcrlock" lock-secureboot-policy
-    ${pcrlock} --pcrlock="$dir/620-authority.pcrlock" lock-secureboot-authority
-    i=0
-    for uki in "$@"; do
-      ${pcrlock} --pcrlock="$dir/650-uki.pcrlock.d/$i.pcrlock" lock-uki "$uki"
-      ((++i))
-    done
-
-    # A changing .cred on the ESP would also change PCR 12. Keep only
-    # the public NV policy there, outside the stub's credentials path.
-    SYSTEMD_XBOOTLDR_PATH="$dir" ${pcrlock} --strict=yes --pcr=7 --pcr=11 --pcr=12 --pcr=13 \
-      --components=${package}/lib/pcrlock.d --components="$dir" \
-      --policy="$target" make-policy
-  '';
+  makePolicy = config.system.build.imagePcrlock;
   saved = "/var/lib/systemd/pcrlock.json";
   reset = "${package}/lib/systemd/systemd-factory-reset";
   # remove-policy unlinks its input even when the TPM times out. All
@@ -80,24 +61,15 @@ let
   '';
 in
 {
+  imports = [ ./pcrlock.nix ];
   boot.initrd.systemd = {
-    tpm2 = {
-      enable = true;
-      pcrphases.enable = true;
-      pcrosseparator.enable = true;
-    };
     contents."/usr/lib/nvpcr".source = "${config.boot.initrd.systemd.package}/lib/nvpcr";
     additionalUpstreamUnits = [ "systemd-pcrnvdone.service" ];
     services.systemd-pcrnvdone.wantedBy = [ "sysinit.target" ];
     storePaths = [
       prepare
-      makePolicy
       "${package}/bin/bootctl"
-      pcrlock
-      "${package}/lib/pcrlock.d"
       "${pkgs.coreutils}/bin/cp"
-      "${pkgs.coreutils}/bin/mktemp"
-      "${pkgs.coreutils}/bin/rm"
       "${pkgs.coreutils}/bin/sync"
     ];
     services.image-policy = {

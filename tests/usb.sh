@@ -46,6 +46,22 @@ dialog() {
   answer 'Press Enter' ''
   wait "$pid"
 }
+
+# Test the exact PCR bank required for the signed initrd policy.
+mkdir tpm
+swtpm_setup --tpm2 --tpmstate "$PWD/tpm" --pcr-banks sha384 --logfile setup.log
+dialog bank.log 'Destination disk' /dev/vda
+grep -F 'A TPM with an active SHA-256 bank is required' bank.log
+mv tpm tpm-sha384
+
+# An extra credential changes PCR 12 without invalidating Secure Boot.
+esp="disk.raw@@$offset"
+mmd -i "$esp" ::EFI/BOOT/BOOTX64.EFI.extra.d
+echo test | mcopy -i "$esp" - ::EFI/BOOT/BOOTX64.EFI.extra.d/test.cred
+dialog measurement.log 'Destination disk' /dev/vda
+grep -F 'Cannot validate TPM measurements. Disk unchanged.' measurement.log
+mdel -i "$esp" ::EFI/BOOT/BOOTX64.EFI.extra.d/test.cred
+
 # Leave the superblock intact to exercise the full media check.
 python3 "$tests/tamper.py" zen_1 8388608
 dialog corrupt.log

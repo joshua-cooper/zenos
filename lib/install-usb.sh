@@ -21,6 +21,13 @@ if [[ $target == REBIND ]]; then
 fi
 [[ -n $target ]] || exit 0
 select_disk "$target"
+echo "Checking TPM measurements..."
+mcopy -i /dev/disk/by-designator/esp ::EFI/BOOT/BOOTX64.EFI /run/installer.efi
+if ! SYSTEMD_LOG_LEVEL=warning "$imagePcrlock" --check /run/installer.efi >/dev/null; then
+    echo "Cannot validate TPM measurements. Disk unchanged." >&2
+    exit 1
+fi
+rm /run/installer.efi
 printf 'Swap in GiB [%s]: ' "$defaultSwap"
 IFS= read -r swap
 confirm_install "${swap:-$defaultSwap}"
