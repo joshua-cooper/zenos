@@ -72,6 +72,10 @@ in
       );
     };
     services.systemd-repart = {
+      unitConfig.AssertSecurity = [
+        "uefi-secureboot"
+        "measured-os"
+      ];
       requiredBy = [ "initrd.target" ];
       requires = [ "sysusr-usr.mount" ];
       after = [

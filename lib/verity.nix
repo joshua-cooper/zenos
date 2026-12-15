@@ -24,6 +24,10 @@ in
     ];
     services."systemd-veritysetup@usr" = {
       overrideStrategy = "asDropin";
+      unitConfig.AssertSecurity = [
+        "uefi-secureboot"
+        "measured-os"
+      ];
       serviceConfig.ExecStartPre = verify;
     };
   };
