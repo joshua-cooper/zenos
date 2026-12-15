@@ -1,4 +1,8 @@
-{ pkgs, guest }:
+{
+  pkgs,
+  guest,
+  next,
+}:
 pkgs.writeShellApplication {
   name = "smoke";
   runtimeInputs = with pkgs; [
@@ -10,7 +14,7 @@ pkgs.writeShellApplication {
     qemu_kvm
     swtpm
     gnugrep
-    guest.sign
+    e2fsprogs
     guest.assemble
   ];
   text = ''
@@ -18,20 +22,23 @@ pkgs.writeShellApplication {
     cd "$1"
     umask 077
     bash ${./keys.sh}
-    sign-release keys release
+    ${guest.sign}/bin/sign-release keys release
+    ${next.sign}/bin/sign-release keys next
+    mkfs.ext4 -q -d next -F update.raw 800M
     assemble release disk.raw
     truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
     boot() {
-      timeout 5m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd disk.raw > "$1.log" 2>&1
+      timeout 6m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd disk.raw "$@"
     }
-    for stage in first again; do
-      boot "$stage"
-      grep -F 'CMS Verification successful' "$stage.log"
-      grep -F "PASS 1 $stage" "$stage.log"
-    done
-    python3 ${./tamper.py}
-    boot tampered
+    boot >first.log 2>&1
+    grep -F 'PASS 1 first' first.log
+    boot -drive if=virtio,format=raw,file=update.raw,readonly=on >install.log 2>&1
+    grep -F 'PASS 1 again' install.log
+    boot >after.log 2>&1
+    grep -F 'PASS 2 again' after.log
+    python3 ${./tamper.py} zen_2_verity_sig
+    boot >tampered.log 2>&1
     grep -F 'CMS Verification failure' tampered.log
     if grep -Fq 'Starting Repartition Root Disk' tampered.log; then exit 1; fi
   '';

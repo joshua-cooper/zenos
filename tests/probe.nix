@@ -32,6 +32,13 @@
       test ! -e /run/current-system/sw/bin/nix
       if test -e /var/lib/image-probe; then stage=again; else stage=first; fi
       touch /var/lib/image-probe
+      if test -b /dev/vdb; then
+        mkdir -p /run/update
+        mount -o ro /dev/vdb /run/update
+        ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update list
+        ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update update
+        umount /run/update
+      fi
       echo "PASS ${config.system.image.version} $stage"
       systemctl --no-block poweroff
     '';

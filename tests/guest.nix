@@ -7,6 +7,7 @@
     "virtio_blk"
   ];
   boot.initrd.systemd.services."systemd-veritysetup@usr".unitConfig.FailureAction = "poweroff-force";
+  boot.supportedFilesystems = [ "ext4" ];
   networking.useDHCP = false;
   boot.kernelParams = [
     "console=ttyS0"

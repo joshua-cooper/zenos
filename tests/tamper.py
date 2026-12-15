@@ -2,10 +2,14 @@
 import base64
 import json
 import subprocess
+import sys
 
 with open("disk.raw", "r+b") as disk:
     table = json.loads(subprocess.check_output(["sfdisk", "--json", "disk.raw"]))["partitiontable"]
-    part, = (p for p in table["partitions"] if p.get("name", "").endswith("_verity_sig"))
+    uuids = [p["uuid"] for p in table["partitions"]]
+    if len(set(uuids)) != len(uuids):
+        raise ValueError("duplicate partition UUID after update")
+    part, = (p for p in table["partitions"] if p.get("name") == sys.argv[1])
     offset = part["start"] * table["sectorsize"]
     disk.seek(offset)
     encoded = disk.read(part["size"] * table["sectorsize"])

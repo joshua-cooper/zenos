@@ -18,12 +18,16 @@
           ./os/framework.nix
         ];
       };
-      guest = mkImage {
-        id = "zen";
-        slotGiB = 1;
-        version = "1";
-        modules = [ ./tests/guest.nix ];
-      };
+      testImage =
+        version:
+        mkImage {
+          id = "zen";
+          slotGiB = 1;
+          inherit version;
+          modules = [ ./tests/guest.nix ];
+        };
+      guest = testImage "1";
+      next = testImage "2";
     in
     {
       lib = { inherit mkImage; };
@@ -32,9 +36,10 @@
         signLaptop = laptop.sign;
         assembleLaptop = laptop.assemble;
         guest = guest.toplevel;
-        smoke = import ./tests/smoke.nix { inherit pkgs guest; };
+        smoke = import ./tests/smoke.nix { inherit pkgs guest next; };
         payload = guest.payload;
         sign = guest.sign;
+        signNext = next.sign;
         assemble = guest.assemble;
         firmware = pkgs.OVMFFull.fd;
         initrd = guest.initialRamdisk;
