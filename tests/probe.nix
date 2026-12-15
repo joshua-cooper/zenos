@@ -25,6 +25,8 @@
       bootctl status --no-pager
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
+      test -s /run/image/verity.crt
+      test -s /run/image/pcr.pem
       test -s /boot/loader/pcrlock.json
       test -s /run/systemd/pcrlock.json
       cmp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
@@ -66,9 +68,7 @@
       if test -b /dev/vdb && test "${config.system.image.version}" = 1; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
-        /run/current-system/sw/bin/image-policy /run/update/zen_2.efi
-        ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update list
-        ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update update
+        /run/current-system/sw/bin/image-update /run/update
         umount /run/update
       elif test -b /dev/vdb; then
         systemctl start systemd-factory-reset-request.service

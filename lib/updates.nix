@@ -45,6 +45,12 @@ let
   ini = pkgs.formats.ini { };
 in
 {
+  # Both keys are public and authenticated by the running UKI.
+  boot.initrd.systemd.tmpfiles.settings."image-keys" = {
+    "/run/image/verity.crt".C.argument = "/etc/verity.d/release.crt";
+    "/run/image/pcr.pem".C.argument = "/.extra/tpm2-pcr-public-key.pem";
+  };
+
   # A failed boot must leave systemd-boot's attempt counter in place.
   systemd.additionalUpstreamSystemUnits = [ "systemd-boot-check-no-failures.service" ];
   systemd.services.systemd-boot-check-no-failures.requiredBy = [ "boot-complete.target" ];
@@ -56,8 +62,21 @@ in
     }
   ) entries;
   environment.systemPackages = [
-    (pkgs.writeShellScriptBin "systemd-sysupdate" ''
-      exec ${config.systemd.package}/lib/systemd/systemd-sysupdate "$@"
-    '')
+    (pkgs.writeShellApplication {
+      name = "image-update";
+      runtimeInputs = [
+        (import ./stage.nix { inherit pkgs; })
+        config.system.build.imagePolicy
+        config.systemd.package
+        pkgs.coreutils
+        pkgs.util-linux
+      ];
+      runtimeEnv = {
+        inherit id;
+        current = config.system.image.version;
+        sysupdate = "${config.systemd.package}/lib/systemd/systemd-sysupdate";
+      };
+      text = builtins.readFile ./update.sh;
+    })
   ];
 }
