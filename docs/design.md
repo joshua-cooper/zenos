@@ -53,7 +53,9 @@ the tree. The minimum for `/var` also covers one staged slot and
 room for installed applications. A release that exceeds its slot fails to build. Increasing these
 sizes on an existing installation requires planning a migration.
 
-Only swap, `/var` and `/home` have initrd repart definitions. Repart runs on
+Only swap, `/var` and `/home` have initrd repart definitions. Before deciding
+to provision, the initrd [waits for udev](https://www.freedesktop.org/software/systemd/man/262/udevadm.html)
+to finish processing the partitions on the ESP's disk. Repart runs on
 boot, including for reset. The installer can put a decimal GiB count in
 `loader/swap-gib` on the ESP. This untrusted hint can only size a new
 partition. Existing swap takes precedence. The hint survives factory reset.
@@ -95,9 +97,13 @@ inside a homed home, never loose in the pool.
 [The manifest](../lib/usr.nix) selects the system packages, kernel modules,
 firmware and enabled `environment.etc` entries. These determine the runtime
 closure. [The archive builder](../lib/usr.py) streams that closure into
-EROFS once. It uses hard links for regular files in `bin`, `sbin`, `lib`,
-`share` and `etc` that can share the store inode. An explicit file mode
-such as `0440` gets its own inode. All files in the image are root-owned.
+EROFS once. It uses the executable bit preserved by the
+[Nix archive format](https://nix.dev/manual/nix/2.36/protocols/nix-archive/)
+and hard-links files with identical contents and permissions. This makes
+the result independent of [store optimisation](https://nix.dev/manual/nix/2.36/command-ref/new-cli/nix3-store-optimise).
+Regular files in `bin`, `sbin`, `lib`, `share` and `etc` can share the
+store inode. An explicit mode such as `0440` gets its own inode. All files
+in the image are root-owned.
 
 The builder preserves links with a purpose, including systemd unit aliases,
 masks and references to runtime state. The original store paths stay

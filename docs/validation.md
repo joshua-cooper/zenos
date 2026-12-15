@@ -14,7 +14,9 @@ nix build .#default.payload --no-link
 nix build .#default.payload --no-link --rebuild
 ```
 
-The last command asks Nix to reproduce the unsigned output. The signed
+[The flake check](../tests/usr.nix) compares filesystems made from
+independent files and an optimised store fixture. The last command
+asks Nix to reproduce the unsigned output. The signed
 artifacts, GPT and first-boot state are outside that reproducibility check.
 
 ## Automated boots
