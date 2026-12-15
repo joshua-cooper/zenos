@@ -93,6 +93,9 @@ in
       "${package}/lib/systemd/systemd-veritysetup"
       "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       "${package}/bin/systemd-repart"
+      # cryptenroll loads its passphrase checker at runtime.
+      "${pkgs.libpwquality.lib}/lib/libpwquality.so.1"
+      "${pkgs.lib.getLib pkgs.cracklib}/share/cracklib"
     ];
     extraBin.mkswap = "${pkgs.util-linux}/bin/mkswap";
     contents."/etc/repart.d".source = pkgs.linkFarm "state.d" {
