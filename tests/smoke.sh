@@ -22,7 +22,8 @@ denied() {
   limit=25s boot ../installer.raw >"$1.log" 2>&1 || test "$?" = 124
   grep -F 'Assertion failed for Integrity Protection Setup for usr' "$1.log"
   if grep -Fq 'Starting Repartition Root Disk' "$1.log"; then exit 1; fi
-  sfdisk --json ../installer.raw | cmp original -
+  # QEMU may still be closing its drives after timeout signals the wrapper.
+  flock -w 10 vm.lock sfdisk --json ../installer.raw | cmp original -
 }
 
 # A separate installer VM writes the test disk through a block device.
