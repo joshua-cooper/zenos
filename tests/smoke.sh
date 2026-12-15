@@ -111,11 +111,23 @@ grep -F ']: PASS 1 again' fallback.log
 
 boot disk.raw -drive "$media" >repair.log 2>&1
 grep -F ']: PASS 1 again' repair.log
+
+# Damage data outside the filesystem header. A failed full verification
+# must leave the previous release authorized even after a healthy boot.
+mcopy -i "$esp" ::/loader/pcrlock.json before-check.json
+python3 "$tests/tamper.py" zen_2 8388608
+boot disk.raw >incomplete.log 2>&1
+grep -F 'Verification failed at position 8388608.' incomplete.log
+grep -F 'Retaining the previous TPM policy' incomplete.log
+mcopy -i "$esp" ::/loader/pcrlock.json - | cmp before-check.json -
+mdir -i "$esp" ::/EFI/Linux/zen_2+2-1.efi >/dev/null
+python3 "$tests/tamper.py" zen_2 8388608
+
 # Reach userspace but fail its health check. The entry must stay counted.
 echo fail | mcopy -i "$esp" - ::/loader/fail-health
 boot disk.raw >unhealthy.log 2>&1
 grep -F 'Health check: 1 units have failed' unhealthy.log
-mdir -i "$esp" ::/EFI/Linux/zen_2+2-1.efi >/dev/null
+mdir -i "$esp" ::/EFI/Linux/zen_2+1-2.efi >/dev/null
 mdel -i "$esp" ::/loader/fail-health
 
 boot disk.raw >after.log 2>&1

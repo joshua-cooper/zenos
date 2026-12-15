@@ -51,6 +51,7 @@ in
   # These public files are authenticated by the running UKI.
   boot.initrd.systemd.tmpfiles.settings."image" = {
     "/run/image/db.crt".C.argument = "/db.crt";
+    "/run/image/usrhash".C.argument = "/etc/verity.d/usrhash";
     "/run/image/verity.crt".C.argument = "/etc/verity.d/release.crt";
     "/run/image/pcr.pem".C.argument = "/.extra/tpm2-pcr-public-key.pem";
     "/run/image/efi/systemd-bootx64.efi.signed".C.argument = "/BOOTX64.EFI";
@@ -63,7 +64,11 @@ in
   # unfinished work across a power cut after the entry has been renamed.
   systemd.services.systemd-bless-boot.serviceConfig = {
     StateDirectory = pending;
-    ExecStartPre = "${pkgs.coreutils}/bin/sync -f /var/lib/${pending}";
+    ExecStartPre = [
+      # Include blocks that normal startup never reads.
+      "${pkgs.cryptsetup}/bin/veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity --root-hash-file=/run/image/usrhash"
+      "${pkgs.coreutils}/bin/sync -f /var/lib/${pending}"
+    ];
   };
   systemd.services.image-commit = {
     description = "Commit the booted image";
@@ -87,6 +92,11 @@ in
     script = ''
       exec 9>/run/image/update.lock
       ${pkgs.util-linux}/bin/flock -w 60 9
+      # StateDirectory is created even if verification or blessing fails.
+      case $(${package}/lib/systemd/systemd-bless-boot status) in
+        good|clean) ;;
+        *) echo "Boot entry not accepted. Retaining the previous TPM policy." >&2; exit 1 ;;
+      esac
       ${config.system.build.imagePolicy}/bin/image-policy
       ${package}/bin/bootctl --variables=no --graceful update
       sync -f /boot

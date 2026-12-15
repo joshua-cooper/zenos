@@ -229,7 +229,9 @@ systemctl --failed
 sudo journalctl -b -u systemd-bless-boot.service -u image-commit.service
 ```
 
-The new entry starts with three tries. Failed starts consume tries on
+The new entry starts with three tries. While it is counted, systemd
+checks for failed services and verifies all of `/usr` before accepting it.
+Allow time for a full read of the image. Failed starts consume tries on
 subsequent boots. An initrd error may require a manual restart. Once the
 attempts run out, systemd-boot can select the previous working version.
 From there, repair with a complete release. After the new boot is blessed

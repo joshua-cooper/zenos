@@ -183,10 +183,16 @@ changing the policy.
    slot, including partial or exhausted transfers, installs the signature,
    tree and filesystem and publishes the UKI last. The new boot has three
    tries.
-3. The boot success path checks for failed system units before blessing.
-   An encrypted marker keeps track of a pending commit across a restart.
-   After blessing, `image-commit.service` narrows the TPM policy to the
-   booted UKI and updates the boot manager from its authenticated copy.
+3. After the system unit health check, each counted boot
+   [verifies the entire data area](https://man7.org/linux/man-pages/man8/veritysetup.8.html)
+   against the root hash from its UKI. This covers blocks startup never
+   reads. An encrypted marker records a pending commit before systemd
+   renames the boot entry.
+4. `image-commit.service` checks the
+   [entry status](https://www.freedesktop.org/software/systemd/man/262/systemd-bless-boot.service.html).
+   It narrows the TPM policy to the booted UKI and updates the boot manager
+   only after successful blessing. A later uncounted boot can finish an
+   interrupted commit. Ordinary boots keep on-demand verity checks.
 
 Replacing a TPM slot in a LUKS header leaves older copies of the header
 usable with their original TPM policy. On the same TPM, `image-reseal`

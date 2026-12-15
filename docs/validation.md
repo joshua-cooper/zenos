@@ -46,7 +46,8 @@ The exit status is authoritative. Some guests fail deliberately.
 | `reseal.log` and `retired-reseal.log` | Enroll a new TPM slot with a temporary recovery password and deny automatic unlock of the old disk |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
-| `repair.log` and `unhealthy.log` | Restage B and check that a failed system service leaves the attempt counter in place |
+| `repair.log` and `incomplete.log` | Restage B, alter data outside its header and check the full scan prevents blessing and preserves the TPM policy |
+| `unhealthy.log` | Check that a failed system service leaves the attempt counter in place |
 | `after.log` and `commit.log` | Bless a healthy B and retry a deliberately deferred policy commit |
 | `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |
 | `reuse.log` and `request.log` | Reuse A, allocate a managed user namespace, authenticate a homed user in a volatile container and reject a signed downgrade |
