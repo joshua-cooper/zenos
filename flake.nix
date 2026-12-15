@@ -25,7 +25,7 @@
           id = "zen";
           slotGiB = 1;
           inherit version;
-          modules = [ ./tests/guest.nix ];
+          modules = [ ./tests/guest.nix ] ++ nixpkgs.lib.optional (version == "3") ./tests/containers.nix;
         };
       guest = testImage "1";
       next = testImage "2";
@@ -41,7 +41,10 @@
           image = laptop;
         };
         guest = guest.toplevel;
-        smoke = import ./tests/smoke.nix { inherit pkgs guest next; };
+        smoke = import ./tests/smoke.nix {
+          inherit pkgs guest next;
+          third = testImage "3";
+        };
         payload = guest.payload;
         sign = guest.sign;
         signNext = next.sign;

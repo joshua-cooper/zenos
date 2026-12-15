@@ -2,6 +2,7 @@
   pkgs,
   guest,
   next,
+  third,
 }:
 pkgs.writeShellApplication {
   name = "smoke";
@@ -24,7 +25,9 @@ pkgs.writeShellApplication {
     bash ${./keys.sh}
     ${guest.sign}/bin/sign-release keys release
     ${next.sign}/bin/sign-release keys next
+    ${third.sign}/bin/sign-release keys third
     mkfs.ext4 -q -d next -F update.raw 800M
+    mkfs.ext4 -q -d third -F reuse.raw 800M
     assemble keys/verity.crt release disk.raw
     truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
@@ -64,9 +67,14 @@ pkgs.writeShellApplication {
     grep -F 'Failed to start Cryptography Setup for root' replay.log
     if grep -Fq ']: PASS' replay.log; then exit 1; fi
 
+    # Reuse slot A, then offer the previous (correctly signed) release.
+    boot disk.raw -drive if=virtio,format=raw,file=reuse.raw,readonly=on >reuse.log 2>&1
+    grep -F ']: PASS 2 again' reuse.log
     boot disk.raw -drive "$media" >request.log 2>&1
-    grep -F ']: PASS 2 again' request.log
+    grep -F ']: PASS 3 again' request.log
+    grep -F ']: PASS container' request.log
+    grep -F 'Refusing to update 3 to 2' request.log
     boot disk.raw >reset.log 2>&1
-    grep -F ']: PASS 2 first' reset.log
+    grep -F ']: PASS 3 first' reset.log
   '';
 }

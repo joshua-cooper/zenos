@@ -74,13 +74,16 @@
       fi
       cp /etc/machine-id /var/lib/image-probe
       touch /home/image-probe
-      if test -b /dev/vdb && test "${config.system.image.version}" = 1; then
+      if test -b /dev/vdb; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
-        /run/current-system/sw/bin/image-update /run/update
+        if test "${config.system.image.version}" = 3; then
+          if /run/current-system/sw/bin/image-update /run/update; then exit 1; fi
+          systemctl start systemd-factory-reset-request.service
+        else
+          /run/current-system/sw/bin/image-update /run/update
+        fi
         umount /run/update
-      elif test -b /dev/vdb; then
-        systemctl start systemd-factory-reset-request.service
       fi
       echo "PASS ${config.system.image.version} $stage"
       systemctl --no-block poweroff
