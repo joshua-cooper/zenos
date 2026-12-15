@@ -6,6 +6,17 @@
 let
   inherit (pkgs) lib;
   ini = pkgs.formats.ini { };
+  # All capacities here are in MiB. Root must fit one staged release,
+  # including its tree, with room for the UKI, LUKS and filesystem metadata.
+  sizes = rec {
+    esp = 1024;
+    usr = slotGiB * 1024;
+    verity = slotGiB * 16;
+    root = usr + verity + 2048;
+    home = 1024;
+    # Leave 4 MiB for the signature slots, alignment and both GPTs.
+    minimum = esp + 2 * (usr + verity) + root + home + 4;
+  };
   partition =
     size: fields:
     ini.generate "partition.conf" {
@@ -51,20 +62,19 @@ let
     in
     pkgs.linkFarm "install.d" (
       {
-        "10-esp.conf" = partition (if compact then "260M" else "1G") {
+        "10-esp.conf" = partition (if compact then "260M" else "${toString sizes.esp}M") {
           Type = "esp";
           Format = "vfat";
           CopyFiles = "/esp:/";
         };
       }
-      // slot "0" "usr-x86-64" "" "${toString slotGiB}G"
-      // slot "1" "usr-x86-64-verity" "_verity" "${toString (slotGiB * 16)}M"
+      // slot "0" "usr-x86-64" "" "${toString sizes.usr}M"
+      // slot "1" "usr-x86-64-verity" "_verity" "${toString sizes.verity}M"
       // slot "2" "usr-x86-64-verity-sig" "_verity_sig" "16K"
     );
 in
 {
-  # ESP and two data/hash slots, plus 4 MiB for both signatures and GPT.
-  systemBytes = (1024 + 2 * slotGiB * (1024 + 16) + 4) * 1024 * 1024;
+  inherit sizes;
   disk = layout { };
   usb = layout { compact = true; };
   target = layout { fromUSB = true; };

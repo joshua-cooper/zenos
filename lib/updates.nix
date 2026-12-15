@@ -1,4 +1,4 @@
-{ id, slotGiB }:
+{ id, sizes }:
 {
   config,
   lib,
@@ -102,7 +102,7 @@ in
     (pkgs.writeShellApplication {
       name = "image-update";
       runtimeInputs = [
-        (import ./stage.nix { inherit pkgs slotGiB; })
+        (import ./stage.nix { inherit pkgs sizes; })
         config.system.build.imagePolicy
         package
         pkgs.coreutils

@@ -1,4 +1,4 @@
-{ pkgs, slotGiB }:
+{ pkgs, sizes }:
 pkgs.writeShellApplication {
   name = "stage-release";
   runtimeInputs = with pkgs; [
@@ -18,8 +18,8 @@ pkgs.writeShellApplication {
       # Bound a response even if its origin ignores the signed manifest.
       local max
       case "$1" in
-        *.usr-x86-64.*.raw) max=$((${toString slotGiB} * 1024**3)) ;;
-        *.usr-x86-64-verity.*.raw) max=$((${toString slotGiB} * 16 * 1024**2)) ;;
+        *.usr-x86-64.*.raw) max=$((${toString sizes.usr} * 1024**2)) ;;
+        *.usr-x86-64-verity.*.raw) max=$((${toString sizes.verity} * 1024**2)) ;;
         *.efi|BOOTX64.EFI) max=$((512 * 1024**2)) ;;
         *) max=65536 ;;
       esac

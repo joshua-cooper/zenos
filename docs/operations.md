@@ -117,7 +117,8 @@ public keys only.
    cannot add the certificate safely, stop here.
 2. Identify the target by model, serial and size. Disconnect unrelated drives.
    Use a whole disk with 512-byte logical sectors. For the laptop profile
-   allow at least 156 GiB total, preferably much more for apps and homes.
+   allow at least 169 GiB total with the default swap size, preferably
+   much more for applications and homes.
 
 ### Boot the signed USB image
 

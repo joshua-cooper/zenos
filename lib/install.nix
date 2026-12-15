@@ -1,6 +1,7 @@
 {
   pkgs,
   assemble,
+  sizes,
   swapGiB,
 }:
 pkgs.writeShellApplication {
@@ -12,6 +13,7 @@ pkgs.writeShellApplication {
     systemd
     util-linux
   ];
+  runtimeEnv.minimumMiB = sizes.minimum;
   text = builtins.readFile ./target.sh + ''
     if (( EUID || $# < 3 || $# > 4 )); then
       echo "Run as root: install-image CERT RELEASE WHOLE-DISK [SWAP-GIB]" >&2
@@ -22,7 +24,7 @@ pkgs.writeShellApplication {
     trap 'rm -rf "$work"' EXIT
     assemble "$1" "$2" "$work/os.raw" "''${@:4}"
 
-    confirm_install "$(stat -c %s "$work/os.raw")" "''${4-${toString swapGiB}}"
+    confirm_install "''${4-${toString swapGiB}}"
     systemd-repart --definitions=${pkgs.emptyDirectory} --copy-from="$work/os.raw" \
       --dry-run=no --empty=force --offline=yes --seed=random "$disk"
     blockdev --flushbufs "$disk"

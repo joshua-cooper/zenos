@@ -1,7 +1,7 @@
 {
   id,
   version,
-  slotGiB,
+  sizes,
   swapGiB,
 }:
 {
@@ -21,8 +21,8 @@ in
     ./init.nix
     ./dbus.nix
     ./verity.nix
-    (import ./updates.nix { inherit id slotGiB; })
-    (import ./state.nix { inherit id swapGiB; })
+    (import ./updates.nix { inherit id sizes; })
+    (import ./state.nix { inherit id sizes swapGiB; })
   ];
   system = {
     image = { inherit id version; };

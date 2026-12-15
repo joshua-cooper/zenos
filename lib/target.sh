@@ -18,13 +18,12 @@ select_disk() {
 }
 
 confirm_install() {
-    local bytes=$1 swap=$2 minimum confirmation
+    local swap=$1 minimum confirmation
     if ! [[ $swap =~ ^[1-9][0-9]{0,4}$ ]]; then
         echo "Expected a swap size in GiB from 1 to 99999" >&2
         exit 1
     fi
-    # Reserve the signed initrd's swap, root and home minima.
-    minimum=$((bytes + (swap + 2) * 1024**3))
+    minimum=$(((minimumMiB + swap * 1024) * 1024**2))
     if (( $(blockdev --getsize64 "$disk") < minimum )); then
         echo "Disk too small. Need at least $minimum bytes" >&2
         exit 1

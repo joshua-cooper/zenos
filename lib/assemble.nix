@@ -1,13 +1,15 @@
 {
   pkgs,
   release,
-  slotGiB,
   layout,
 }:
 pkgs.writeShellApplication {
   name = "assemble";
   runtimeInputs = with pkgs; [
-    (import ./stage.nix { inherit pkgs slotGiB; })
+    (import ./stage.nix {
+      inherit pkgs;
+      inherit (layout) sizes;
+    })
     systemd
     coreutils
     dosfstools

@@ -16,32 +16,32 @@ let
     system = "x86_64-linux";
     modules = modules ++ [
       (import ./boot.nix {
-        inherit id version;
-        inherit slotGiB swapGiB;
+        inherit id version swapGiB;
+        inherit (layout) sizes;
       })
     ];
   };
   inherit (machine) pkgs;
   release = "${id}_${version}";
+  layout = import ./layout.nix { inherit pkgs release slotGiB; };
   installer = import ./installer.nix {
     inherit nixpkgs machine release;
     inherit layout swapGiB;
   };
   payload = import ./payload.nix {
-    inherit installer;
-    inherit pkgs release slotGiB;
+    inherit pkgs release installer;
+    inherit (layout) sizes;
     inherit (machine) config;
   };
   sign = import ./sign.nix {
     inherit pkgs release;
     inherit payload layout;
   };
-  layout = import ./layout.nix { inherit pkgs release slotGiB; };
-  assemble = import ./assemble.nix {
-    inherit pkgs release;
-    inherit slotGiB layout;
+  assemble = import ./assemble.nix { inherit pkgs release layout; };
+  install = import ./install.nix {
+    inherit pkgs assemble swapGiB;
+    inherit (layout) sizes;
   };
-  install = import ./install.nix { inherit pkgs assemble swapGiB; };
 in
 pkgs.symlinkJoin {
   name = "${id}-${version}";

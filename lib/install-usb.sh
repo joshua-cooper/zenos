@@ -16,7 +16,7 @@ IFS= read -r target
 select_disk "$target"
 printf 'Swap in GiB [%s]: ' "$defaultSwap"
 IFS= read -r swap
-confirm_install "$systemBytes" "${swap:-$defaultSwap}"
+confirm_install "${swap:-$defaultSwap}"
 
 mkdir -p /run/esp/loader
 printf 'editor no\n' > /run/esp/loader/loader.conf

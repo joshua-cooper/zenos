@@ -43,12 +43,14 @@ No installation code runs during ordinary boots.
 | ESP | 1 GiB | FAT, systemd-boot, UKIs and PCR policy metadata |
 | A and B, each | 12 GiB + 192 MiB + 16 KiB | EROFS `/usr`, verity tree, CMS signature |
 | Swap | 128 GiB including LUKS metadata | Key stored only on encrypted root after provisioning |
-| Root | Weight 1, minimum 1 GiB | LUKS2 with Btrfs, persistent `/var` including system Flatpaks and machines |
+| Root | Weight 1, minimum 14 GiB + 192 MiB | LUKS2 with Btrfs, persistent `/var` including system Flatpaks and machines |
 | Home pool | Weight 2, minimum 1 GiB | Btrfs holding individually LUKS-encrypted homed images |
 
 The two weights apply to remaining capacity at provisioning. A larger
 `slotGiB` reserves more space in both slots, including 16 MiB per GiB for
-the tree. A release that exceeds its slot fails to build. Increasing these
+the tree. The encrypted root minimum also covers one staged slot and
+2 GiB of headroom for EFI files, metadata and state. Leave additional
+room for installed applications. A release that exceeds its slot fails to build. Increasing these
 sizes on an existing installation requires planning a migration.
 
 Only swap, root and home have initrd repart definitions. Repart runs on

@@ -23,7 +23,7 @@ let
     runtimeEnv = {
       inherit release;
       defaultSwap = swapGiB;
-      systemBytes = layout.systemBytes;
+      minimumMiB = layout.sizes.minimum;
     };
     text = builtins.readFile ./target.sh + builtins.readFile ./install-usb.sh;
   };

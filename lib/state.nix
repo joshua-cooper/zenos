@@ -1,4 +1,8 @@
-{ id, swapGiB }:
+{
+  id,
+  sizes,
+  swapGiB,
+}:
 { config, pkgs, ... }:
 let
   inherit (config.boot.initrd.systemd) package;
@@ -22,7 +26,6 @@ let
       Label = "${id}-${type}";
       Format = format;
       FactoryReset = true;
-      SizeMinBytes = "1G";
     }
     // extra;
   };
@@ -142,6 +145,7 @@ in
       "60-root.conf" = ini.generate "root.conf" (
         state "root" "btrfs" {
           Encrypt = "tpm2";
+          SizeMinBytes = "${toString sizes.root}M";
           Weight = 1000;
           CopyFiles = [
             "/machine-id:/var/lib/nixos/machine-id"
@@ -158,6 +162,7 @@ in
       );
       "70-home.conf" = ini.generate "home.conf" (
         state "home" "btrfs" {
+          SizeMinBytes = "${toString sizes.home}M";
           Weight = 2000;
         }
       );

@@ -2,7 +2,7 @@
   pkgs,
   config,
   release,
-  slotGiB,
+  sizes,
   installer,
 }:
 let
@@ -45,7 +45,7 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
         mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
           -zzstd usr.raw
 
-      if (( $(stat -c %s usr.raw) > ${toString slotGiB} * 1024**3 )); then
+      if (( $(stat -c %s usr.raw) > ${toString sizes.usr} * 1024**2 )); then
         echo "The compressed usr filesystem exceeds slotGiB" >&2
         exit 1
       fi
