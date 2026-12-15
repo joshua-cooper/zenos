@@ -23,6 +23,7 @@
     {
       lib = { inherit mkImage; };
       formatter.${system} = pkgs.nixfmt;
+      checks.${system}.usr = import ./tests/usr.nix { inherit pkgs; };
       packages.${system} = {
         default = laptop;
         inherit (laptop) sign assemble install;
