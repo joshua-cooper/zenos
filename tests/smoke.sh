@@ -2,10 +2,11 @@ umask 077
 mkdir "${1:?usage: smoke NEW-TEST-DIRECTORY}"
 cd "$1"
 bash "$tests/keys.sh"
-"$signFirst" keys release
+"$signFirst" keys release usb.raw
 "$signSecond" keys next
 "$signThird" keys third
 bash "$tests/verify.sh"
+bash "$tests/usb.sh"
 mkfs.ext4 -q -d next -F update.raw 800M
 mkfs.ext4 -q -d third -F reuse.raw 800M
 bash "$tests/firmware.sh" "$firmware/OVMF_VARS.fd" keys/db.crt

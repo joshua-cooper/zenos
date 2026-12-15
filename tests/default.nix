@@ -28,6 +28,7 @@ in
       diffutils
       openssl
       systemdUkify
+      sbsigntool
       python3
       python3Packages.virt-firmware
       util-linux
