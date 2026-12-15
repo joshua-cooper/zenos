@@ -6,6 +6,7 @@
   ...
 }:
 let
+  inherit (config.systemd) package;
   # An explicit source keeps local releases usable before there is a server.
   transfer = pattern: target: {
     Transfer.ProtectVersion = "%A";
@@ -45,15 +46,25 @@ let
   ini = pkgs.formats.ini { };
 in
 {
-  # Both keys are public and authenticated by the running UKI.
-  boot.initrd.systemd.tmpfiles.settings."image-keys" = {
+  # These public files are authenticated by the running UKI.
+  boot.initrd.systemd.tmpfiles.settings."image" = {
+    "/run/image/db.crt".C.argument = "/db.crt";
     "/run/image/verity.crt".C.argument = "/etc/verity.d/release.crt";
     "/run/image/pcr.pem".C.argument = "/.extra/tpm2-pcr-public-key.pem";
+    "/run/image/efi/systemd-bootx64.efi.signed".C.argument = "/BOOTX64.EFI";
   };
 
   # A failed boot must leave systemd-boot's attempt counter in place.
   systemd.additionalUpstreamSystemUnits = [ "systemd-boot-check-no-failures.service" ];
   systemd.services.systemd-boot-check-no-failures.requiredBy = [ "boot-complete.target" ];
+  systemd.services.systemd-bless-boot.serviceConfig = {
+    # Expose only the signed binary to bootctl in this service's namespace.
+    BindReadOnlyPaths = "/run/image/efi:${package}/lib/systemd/boot/efi";
+    ExecStartPost = [
+      "${config.system.build.imagePolicy}/bin/image-policy"
+      "${package}/bin/bootctl --variables=no --graceful update"
+    ];
+  };
 
   environment.etc = lib.mapAttrs' (
     name: entry:
@@ -67,14 +78,16 @@ in
       runtimeInputs = [
         (import ./stage.nix { inherit pkgs; })
         config.system.build.imagePolicy
-        config.systemd.package
+        package
         pkgs.coreutils
+        pkgs.diffutils
+        pkgs.sbsigntool
         pkgs.util-linux
       ];
       runtimeEnv = {
         inherit id;
         current = config.system.image.version;
-        sysupdate = "${config.systemd.package}/lib/systemd/systemd-sysupdate";
+        sysupdate = "${package}/lib/systemd/systemd-sysupdate";
       };
       text = builtins.readFile ./update.sh;
     })

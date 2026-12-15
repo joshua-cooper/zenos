@@ -17,6 +17,9 @@ if ! systemd-analyze compare-versions "$version" gt "$current"; then
 fi
 
 # Keep the current release authorized until the new one passes boot checks.
+cmp /run/image/pcr.pem "$work/release/pcr.pem"
+sbverify --cert /run/image/db.crt "${uki[0]}"
+sbverify --cert /run/image/db.crt "$work/release/BOOTX64.EFI"
 "$sysupdate" --transfer-source="$work/release" list "$version"
 image-policy "${uki[0]}"
 "$sysupdate" --transfer-source="$work/release" update "$version"

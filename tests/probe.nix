@@ -12,6 +12,7 @@
       cryptsetup
       diffutils
       jq
+      sbsigntool
       gnugrep
       systemd
     ];
@@ -23,6 +24,11 @@
     script = ''
       set -eux
       bootctl status --no-pager
+      bootctl is-installed
+      if systemctl is-failed systemd-bless-boot.service; then exit 1; fi
+      test -s /run/image/efi/systemd-bootx64.efi.signed
+      sbverify --cert /run/image/db.crt /boot/EFI/BOOT/BOOTX64.EFI
+      sbverify --cert /run/image/db.crt /boot/EFI/systemd/systemd-bootx64.efi
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
       test -s /run/image/verity.crt

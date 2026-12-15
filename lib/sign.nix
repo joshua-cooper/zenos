@@ -45,10 +45,14 @@ pkgs.writeShellApplication {
     test "$(stat -c %s "''${sig[0]}")" -le 16384
     truncate -s 16384 "''${sig[0]}"
 
-    # Authenticate the verity trust anchor as part of the UKI.
+    # Carry the trusted boot manager and the verity trust anchor in the UKI.
+    sbsign --key "$keys/db.key" --cert "$keys/db.crt" --output BOOTX64.EFI \
+      ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi
+    sbverify --cert "$keys/db.crt" BOOTX64.EFI
+    cp "$keys/db.crt" db.crt
     install -Dm644 "$keys/verity.crt" etc/verity.d/release.crt
     cp ${payload}/usrhash etc/verity.d/usrhash
-    printf '%s\n' etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
+    printf '%s\n' BOOTX64.EFI db.crt etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
       cpio -o -H newc --owner=0:0 > trust.cpio
     ukify build --config=/dev/null --no-sign-kernel --stub=${UKI.Stub} --linux=${UKI.Linux} \
       --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
@@ -57,11 +61,9 @@ pkgs.writeShellApplication {
       --pcr-private-key="$keys/pcr.key" --phases=enter-initrd --sign-initrd-pcrs \
       --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \
       --output="${release}.efi"
-    sbsign --key "$keys/db.key" --cert "$keys/db.crt" --output BOOTX64.EFI \
-      ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi
     sbverify --cert "$keys/db.crt" "${release}.efi"
-    sbverify --cert "$keys/db.crt" BOOTX64.EFI
-    artifacts=(${release}.usr-*.raw ${release}.efi BOOTX64.EFI)
+    openssl pkey -in "$keys/pcr.key" -pubout -out pcr.pem
+    artifacts=(${release}.usr-*.raw ${release}.efi BOOTX64.EFI pcr.pem)
     sha256sum "''${artifacts[@]}" > SHA256SUMS
     sign SHA256SUMS SHA256SUMS.p7s
     mv "''${artifacts[@]}" SHA256SUMS SHA256SUMS.p7s "$dest/"

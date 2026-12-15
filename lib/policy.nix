@@ -79,5 +79,4 @@ in
     };
   };
   system.build.imagePolicy = policy;
-  systemd.services.systemd-bless-boot.serviceConfig.ExecStartPost = "${policy}/bin/image-policy";
 }

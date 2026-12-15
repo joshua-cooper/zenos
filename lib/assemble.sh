@@ -4,7 +4,9 @@ trap 'rm -rf "$work"' EXIT
 stage-release "$1" "$2" "$work/release"
 cd "$work"
 
-mkdir -p esp/EFI/{BOOT,Linux} definitions
+mkdir -p esp/EFI/{BOOT,Linux,systemd} esp/loader definitions
+echo 'editor no' > esp/loader/loader.conf
+cp release/BOOTX64.EFI esp/EFI/systemd/systemd-bootx64.efi
 mv release/BOOTX64.EFI esp/EFI/BOOT/
 mv "release/$name.efi" esp/EFI/Linux/
 cat > definitions/10-esp.conf <<EOF_ESP
