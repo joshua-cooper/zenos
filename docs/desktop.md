@@ -27,6 +27,18 @@ Bamboo and m17n. Per-user settings live in the home. Choose the time zone in
 Settings. Machine-wide changes to files under `/etc` generally require a new
 image.
 
+## USB devices
+
+[USBGuard](https://usbguard.github.io/documentation/configuration) keeps
+devices already present at startup. The greeter and locked GNOME session
+block newly attached storage. Unlock and reconnect the device to use it.
+GNOME can allow input devices, hubs and internal peripherals while locked.
+Check decisions with `sudo usbguard list-devices`.
+
+The [desktop policy](../os/usb.nix) gives active local sessions permission
+to change runtime parameters and authorize devices. This supports GNOME’s
+USB protection settings. A logged-in user can change those settings.
+
 ## Apps
 
 Use GNOME Software to install and update Flatpaks. Flathub is configured as
