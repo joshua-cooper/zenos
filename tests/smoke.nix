@@ -29,7 +29,11 @@ pkgs.writeShellApplication {
     truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
     boot() {
-      timeout 3m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd "$@"
+      local image=$1
+      shift
+      timeout 3m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd \
+        -m 4096 -smp 2 -nic none -display none -no-reboot \
+        -drive "if=virtio,format=raw,file=$image" "$@"
     }
     boot disk.raw >first.log 2>&1
     grep -F ']: PASS 1 first' first.log

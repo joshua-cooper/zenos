@@ -36,6 +36,10 @@
         default = laptop.payload;
         signLaptop = laptop.sign;
         assembleLaptop = laptop.assemble;
+        vm = import ./tests/vm.nix {
+          inherit pkgs;
+          image = laptop;
+        };
         guest = guest.toplevel;
         smoke = import ./tests/smoke.nix { inherit pkgs guest next; };
         payload = guest.payload;
