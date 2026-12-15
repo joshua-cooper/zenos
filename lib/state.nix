@@ -2,6 +2,10 @@
 { config, pkgs, ... }:
 let
   inherit (config.boot.initrd.systemd) package;
+  tpmOptions = builtins.concatStringsSep " " [
+    "--tpm2-device=auto --tpm2-pcrs=7:sha256+12:sha256+13:sha256"
+    "--tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
+  ];
   # A reset replaces both partitions. Order after repart without tying
   # the LUKS mappings to the lifetime of this initrd-only service.
   unlock = {
@@ -33,6 +37,7 @@ let
   '';
 in
 {
+  imports = [ (import ./policy.nix { inherit tpmOptions; }) ];
   # systemd 262 checks the reset flag on root but not on swap. Wait for
   # systemd-factory-reset-complete to retrigger the replacement device.
   boot.initrd.services.udev.packages = [
@@ -142,8 +147,7 @@ in
         ""
         (builtins.concatStringsSep " " [
           "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/run/repart --key-file=/run/repart/swap.key"
-          "--tpm2-device=auto --tpm2-pcrs=7:sha256+12:sha256+13:sha256"
-          "--tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
+          tpmOptions
           "--tpm2-pcrlock=/run/systemd/pcrlock.json"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])

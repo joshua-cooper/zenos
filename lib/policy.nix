@@ -1,10 +1,12 @@
+{ tpmOptions }:
 { config, pkgs, ... }:
 let
   inherit (config.systemd) package;
+  current = "/boot/EFI/Linux/${config.system.image.id}_${config.system.image.version}.efi";
   pcrlock = "${package}/lib/systemd/systemd-pcrlock";
   makePolicy = pkgs.writeShellScript "make-image-policy" ''
     set -euo pipefail
-    esp=$1
+    target=$1
     shift
     dir=$(${pkgs.coreutils}/bin/mktemp -d /run/measure.XXXXXX)
     trap '${pkgs.coreutils}/bin/rm -rf "$dir"' EXIT
@@ -20,11 +22,11 @@ let
     # the public NV policy there, outside the stub's credentials path.
     SYSTEMD_XBOOTLDR_PATH="$dir" ${pcrlock} --strict=yes --pcr=7 --pcr=11 --pcr=12 --pcr=13 \
       --components=${package}/lib/pcrlock.d --components="$dir" \
-      --policy="$esp/loader/pcrlock.json" make-policy
+      --policy="$target" make-policy
   '';
   policy = pkgs.writeShellScriptBin "image-policy" ''
     set -eu
-    ${makePolicy} /boot /boot/EFI/Linux/${config.system.image.id}_${config.system.image.version}.efi "$@"
+    ${makePolicy} /boot/loader/pcrlock.json ${current} "$@"
     ${pkgs.coreutils}/bin/cp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
   '';
   prepare = pkgs.writeShellScript "prepare-image-policy" ''
@@ -36,7 +38,7 @@ let
       # Never regenerate a policy just because a running release lost access.
       if test -b /dev/disk/by-designator/root-luks; then exit 0; fi
       uki=$(${package}/bin/bootctl --esp-path="$esp" --print-stub-path)
-      ${makePolicy} "$esp" "$uki"
+      ${makePolicy} "$esp/loader/pcrlock.json" "$uki"
     fi
     ${pkgs.coreutils}/bin/cp "$esp/loader/pcrlock.json" /run/systemd/pcrlock.json
   '';
@@ -79,4 +81,35 @@ in
     };
   };
   system.build.imagePolicy = policy;
+  environment.systemPackages = [
+    (pkgs.writeShellApplication {
+      name = "image-reseal";
+      runtimeInputs = [
+        package
+        pkgs.coreutils
+        pkgs.util-linux
+      ];
+      text = ''
+        exec 9>/run/image/update.lock
+        flock -n 9
+        systemd-analyze condition ConditionSecurity=uefi-secureboot ConditionSecurity=measured-os
+        test "$(bootctl --print-esp-path)" = /boot
+        test -s ${current}
+
+        # Stage a fresh NV policy. A replacement TPM cannot authorize
+        # changes to the previous one. Retain all non-TPM recovery slots.
+        dir=$(mktemp -d /boot/loader/reseal.XXXXXX)
+        trap 'rm -rf "$dir"' EXIT
+        ${makePolicy} "$dir/pcrlock.json" ${current}
+        if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
+          --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/root-luks; then
+          ${pcrlock} --policy="$dir/pcrlock.json" remove-policy
+          exit 1
+        fi
+        mv -T "$dir/pcrlock.json" /boot/loader/pcrlock.json
+        sync -f /boot
+        cp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
+      '';
+    })
+  ];
 }

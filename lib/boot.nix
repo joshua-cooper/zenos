@@ -29,7 +29,6 @@ in
 {
   imports = [
     ./verity.nix
-    ./policy.nix
     (import ./updates.nix { inherit id; })
     (import ./state.nix { inherit id swapGiB; })
   ];
