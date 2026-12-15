@@ -17,8 +17,22 @@ select_disk() {
     check_disk
 }
 
+confirm_change() {
+    local action=$1 confirmation
+    printf 'Type %s %s to continue\n' "$action" "$disk"
+    IFS= read -r confirmation
+    if [[ $confirmation != "$action $disk" ]]; then
+        echo "Confirmation did not match. Disk unchanged." >&2
+        exit 1
+    fi
+
+    # Recheck after the prompt. A busy kernel partition refuses BLKRRPART.
+    check_disk
+    blockdev --rereadpt "$disk"
+}
+
 confirm_install() {
-    local swap=$1 minimum confirmation
+    local swap=$1 minimum
     if ! [[ $swap =~ ^[1-9][0-9]{0,4}$ ]]; then
         echo "Expected a swap size in GiB from 1 to 99999" >&2
         exit 1
@@ -30,14 +44,5 @@ confirm_install() {
     fi
     lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,MOUNTPOINTS "$disk"
     printf 'All data on %s will be lost. Swap will be %s GiB.\n' "$disk" "$swap"
-    printf 'Type ERASE %s to continue\n' "$disk"
-    IFS= read -r confirmation
-    if [[ $confirmation != "ERASE $disk" ]]; then
-        echo "Confirmation did not match. Disk unchanged." >&2
-        exit 1
-    fi
-
-    # Recheck after the prompt. A busy kernel partition refuses BLKRRPART.
-    check_disk
-    blockdev --rereadpt "$disk"
+    confirm_change ERASE
 }
