@@ -37,6 +37,13 @@
       sbverify --cert /run/image/db.crt /boot/EFI/systemd/systemd-bootx64.efi
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
+      for unit in systemd-pcrmachine systemd-pcrfs-root systemd-pcrproduct; do
+        systemctl is-active "$unit"
+      done
+      systemd-analyze nvpcrs
+      for index in hardware verity cryptsetup login; do
+        test -s /run/systemd/nvpcr/"$index".auth
+      done
       test -s /run/image/verity.crt
       test -s /run/image/pcr.pem
       test -s /boot/loader/pcrlock.json

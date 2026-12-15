@@ -52,6 +52,14 @@ in
     "nls_iso8859_1"
   ];
   boot.initrd.systemd = {
+    tpm2 = {
+      enable = true;
+      pcrphases.enable = true;
+      pcrosseparator.enable = true;
+    };
+    contents."/usr/lib/nvpcr".source = "${config.boot.initrd.systemd.package}/lib/nvpcr";
+    additionalUpstreamUnits = [ "systemd-pcrnvdone.service" ];
+    services.systemd-pcrnvdone.wantedBy = [ "sysinit.target" ];
     storePaths = [
       prepare
       makePolicy
@@ -81,6 +89,21 @@ in
         ExecStart = prepare;
       };
     };
+  };
+  # These measurements describe the running system. They happen too late
+  # to be inputs to the policy which unlocks root.
+  systemd.tpm2.pcrphases.enable = true;
+  systemd.additionalUpstreamSystemUnits = [
+    "systemd-pcrmachine.service"
+    "systemd-pcrfs-root.service"
+    "systemd-pcrproduct.service"
+    "systemd-pcrphase-factory-reset.service"
+  ];
+  systemd.services = {
+    systemd-pcrmachine.wantedBy = [ "sysinit.target" ];
+    systemd-pcrproduct.wantedBy = [ "sysinit.target" ];
+    systemd-pcrfs-root.wantedBy = [ "sysinit.target" ];
+    systemd-pcrphase-factory-reset.wantedBy = [ "factory-reset.target" ];
   };
   system.build.imagePolicy = policy;
   environment.systemPackages = [

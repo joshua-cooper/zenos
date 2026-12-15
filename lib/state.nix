@@ -66,10 +66,6 @@ in
       overrideStrategy = "asDropin";
       requires = [ "systemd-repart.service" ];
     };
-    tpm2.enable = true;
-    contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
-    tpm2.pcrphases.enable = true;
-    tpm2.pcrosseparator.enable = true;
     # An uninitialized machine-id is nonempty. Use the persisted sysusers
     # database as the first boot indicator for this initrd wizard.
     services.systemd-cryptenroll-firstboot = {
@@ -159,5 +155,4 @@ in
   };
   # Root is formatted at full size. Only home can grow into trailing space.
   systemd.services.systemd-growfs-root.enable = false;
-  systemd.tpm2.pcrphases.enable = true;
 }

@@ -37,6 +37,7 @@ pkgs.runCommand "${release}-payload"
   ''
     mkdir -p tree/lib tree/share "$out"
     cp -L ${toplevel}/etc/os-release tree/lib/
+    ln -s ${config.systemd.package}/lib/nvpcr tree/lib/nvpcr
     cp -as ${config.system.path}/bin tree/bin
     ln -s bin tree/sbin
     ln -s ${config.systemd.package}/share/factory tree/share/factory
