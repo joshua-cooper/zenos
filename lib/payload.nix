@@ -8,6 +8,16 @@
 let
   inherit (config.boot.uki.settings) UKI;
   usr = import ./usr.nix { inherit config pkgs; };
+  cmdline =
+    params:
+    let
+      prefix = "${params} rd.usrhash=";
+    in
+    # Linux x86 reserves 2048 bytes including the terminating NUL.
+    assert pkgs.lib.assertMsg (
+      builtins.stringLength prefix + 64 < 2048
+    ) "The UKI command line would truncate the verity hash. Shorten boot.kernelParams.";
+    pkgs.lib.escapeShellArg prefix;
   partition =
     type: role: suffix: extra:
     pkgs.writeText "${type}.conf" ''
@@ -78,9 +88,7 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
       ''}
       cp ${config.environment.etc."os-release".source} "$out/os-release"
       echo ${UKI.Uname} > "$out/uname"
-      printf '%s rd.usrhash=%s' \
-        ${pkgs.lib.escapeShellArg UKI.Cmdline} "$hash" > "$out/cmdline"
-      printf '%s rd.usrhash=%s' \
-        ${pkgs.lib.escapeShellArg installer.cmdline} "$hash" > "$out/installer-cmdline"
+      printf '%s%s' ${cmdline UKI.Cmdline} "$hash" > "$out/cmdline"
+      printf '%s%s' ${cmdline installer.cmdline} "$hash" > "$out/installer-cmdline"
     ''
 )
