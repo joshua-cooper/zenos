@@ -41,6 +41,22 @@ then sign out and back in. The language applies to the account. The
 system default remains in the image. Time zone changes in Settings
 persist on encrypted `/var`.
 
+## Networking
+
+Use Settings for Wi-Fi, Ethernet and hotspots. NetworkManager stores
+system connections on encrypted `/var`. The desktop uses iwd for Wi-Fi
+and systemd-resolved for DNS. It can look up multicast names without
+advertising its own.
+
+The [firewall](../os/network.nix) opens no TCP or UDP ports on ordinary
+connections. When you share a connection, NetworkManager assigns the
+sharing interface to a dedicated [zone](https://firewalld.org/documentation/man-pages/firewalld.zone.html).
+Clients can use DHCP, DNS and ICMP on the laptop and reach the upstream
+network through it. Check current assignments with
+`sudo firewall-cmd --get-active-zones`. If firewalld fails its startup
+check, NetworkManager stays offline. See `sudo systemctl status firewalld`
+and `/var/log/firewalld`.
+
 ## USB devices
 
 The Framework profile starts Linux with [USB authorization](https://docs.kernel.org/usb/authorization.html)

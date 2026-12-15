@@ -12,7 +12,10 @@ let
   };
 in
 {
-  imports = [ ./languages.nix ];
+  imports = [
+    ./languages.nix
+    ./network.nix
+  ];
   system.stateVersion = "26.11";
   system.nixos = {
     distroId = "zenos";
@@ -25,11 +28,6 @@ in
   services.udev.extraRules = ''
     ENV{ID_DISSECT_IMAGE}!="", ENV{ID_PART_ENTRY_NAME}=="_empty|${config.system.image.id}_*", ENV{UDISKS_IGNORE}="1"
   '';
-  networking.networkmanager = {
-    enable = true;
-    settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
-    wifi.backend = "iwd";
-  };
   services = {
     # userdb classifies GDM's reserved greeter IDs as dynamic. Keep
     # NixOS's warning for any other system users in the regular range.
@@ -71,12 +69,6 @@ in
       pulse.enable = true;
       alsa.enable = true;
     };
-  };
-  # Resolve multicast names without advertising the laptop.
-  services.avahi.enable = false;
-  services.resolved.settings.Resolve = {
-    MulticastDNS = "resolve";
-    LLMNR = false;
   };
   # colord would normally create this directory on startup.
   environment.etc.colord.source = pkgs.emptyDirectory;

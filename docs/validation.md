@@ -122,6 +122,29 @@ Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
 the test isolated. This is unsuitable as a hardware enrollment procedure.
 Retire private test directories when finished.
 
+### Wi-Fi without physical radios
+
+In a disposable desktop VM, use two simulated radios. Let both appear in
+`nmcli device`, then start the hotspot. Wait for `TestNet` to appear in the
+client scan before connecting.
+
+```sh
+sudo modprobe mac80211_hwsim radios=2
+nmcli device
+key=$(uuidgen)
+nmcli device wifi hotspot ifname wlan0 con-name LabAP ssid TestNet password "$key"
+nmcli device wifi list ifname wlan1 --rescan yes
+nmcli device wifi connect TestNet ifname wlan1 password "$key" name LabClient
+ip -br -4 addr
+sudo firewall-cmd --get-active-zones
+```
+
+Expect a DHCP lease on `wlan1`. Only `wlan0` should be in `nm-shared`.
+Bring down `LabClient` and `LabAP` with `nmcli connection down` and check
+the zone disappears. Reboot, load the module again and reconnect with
+`nmcli connection up LabAP` and `nmcli connection up LabClient` to check
+that the profiles survived.
+
 ## Before daily use on the Framework
 
 VM tests do not establish hardware compatibility. Start on a spare disk
