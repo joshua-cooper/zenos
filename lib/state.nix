@@ -63,6 +63,7 @@ in
     tpm2.enable = true;
     contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
+    tpm2.pcrosseparator.enable = true;
     # An uninitialized machine-id is nonempty. Use the persisted sysusers
     # database as the first boot indicator for this initrd wizard.
     services.systemd-cryptenroll-firstboot = {
@@ -128,6 +129,7 @@ in
       after = [
         "sysusr-usr.mount"
         "systemd-pcrphase-initrd.service"
+        "systemd-pcrosseparator.service"
       ];
       before = [ "sysroot.mount" ];
       environment.TMPDIR = "/tmp";
@@ -140,7 +142,8 @@ in
         ""
         (builtins.concatStringsSep " " [
           "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/run/repart --key-file=/run/repart/swap.key"
-          "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
+          "--tpm2-device=auto --tpm2-pcrs=7:sha256+12:sha256+13:sha256"
+          "--tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])
       ];
