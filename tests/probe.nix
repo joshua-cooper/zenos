@@ -51,8 +51,11 @@
       test ! -e /run/repart/swap.key
       cryptsetup open --test-passphrase --key-file "$key" /dev/disk/by-designator/swap-luks
       swapon --show
-      findmnt -rn -M /usr -t erofs -O ro
-      findmnt -rn -M /nix -t erofs -O ro
+      findmnt -rn -M /usr -t erofs -O ro,nodev,nosuid
+      findmnt -rn -M /nix -t erofs -O ro,nodev,nosuid
+      test "$(findmnt -nr -o TARGET -T /nix/store)" = /nix
+      test "$(readlink /bin)" = usr/bin
+      test /etc/.pwd.lock -ef /var/lib/nixos/etc/.pwd.lock
       findmnt -rn -M /etc -t overlay -O ro
       findmnt -rn -M /home -t btrfs
       test "$(wc -l < /proc/swaps)" -eq 2

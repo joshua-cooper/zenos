@@ -61,10 +61,13 @@ in
     z /run/credstore.encrypted 0700 root root
   '';
   boot.loader.grub.enable = false;
+  # /nix itself is read-only. Rebinding its store subdirectory in
+  # nixos-init would propagate a second mount into /usr/nix.
+  boot.nixStoreMountOpts = [ ];
   boot.initrd.systemd = {
     root = null;
     mounts = [
-      (bind "/usr/nix" "/nix" "bind,ro" "sysroot-usr.mount")
+      (bind "/usr/nix" "/nix" "bind,ro,nodev,nosuid" "sysroot-usr.mount")
       (bind "/var/lib/nixos/machine-id" "/etc/machine-id" "bind" "sysroot-etc.mount")
       (bind "/var/lib/nixos/etc/.pwd.lock" "/etc/.pwd.lock" "bind" "sysroot-etc.mount")
     ];
@@ -85,6 +88,7 @@ in
     "lockdown=integrity"
     "root=dissect"
     "mount.usr=dissect"
+    "mount.usrflags=ro,nodev,nosuid"
     "rw"
     "systemd.image_policy=esp=unprotected:usr=signed:root=encrypted+absent:swap=encrypted+absent+unused:home=unprotected+absent:=ignore"
     "systemd.image_filter=usr=${id}_${version}:usr-verity=${id}_${version}_verity:usr-verity-sig=${id}_${version}_verity_sig:root=${id}-root:home=${id}-home:swap=${id}-swap"
