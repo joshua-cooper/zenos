@@ -12,6 +12,7 @@ let
   };
 in
 {
+  imports = [ ./languages.nix ];
   system.stateVersion = "26.11";
   system.nixos = {
     distroId = "zenos";
@@ -24,18 +25,6 @@ in
   services.udev.extraRules = ''
     ENV{ID_DISSECT_IMAGE}!="", ENV{ID_PART_ENTRY_NAME}=="_empty|${config.system.image.id}_*", ENV{UDISKS_IGNORE}="1"
   '';
-  i18n = {
-    extraLocales = "all";
-    inputMethod.ibus.engines = with pkgs.ibus-engines; [
-      bamboo
-      chewing
-      hangul
-      libpinyin
-      m17n
-      mozc
-    ];
-  };
-  fonts.packages = [ pkgs.noto-fonts ];
   networking.networkmanager = {
     enable = true;
     settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
