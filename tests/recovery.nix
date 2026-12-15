@@ -16,7 +16,14 @@ let
   '';
 in
 {
-  boot.initrd.systemd.storePaths = [ enroll ];
+  # Let the ESP arrive first. A late LUKS link must never trigger provisioning.
+  boot.initrd.services.udev.rules = ''
+    ACTION=="add", ENV{ID_FS_TYPE}=="crypto_LUKS", PROGRAM="${pkgs.coreutils}/bin/sleep 3", ENV{TEST_DELAY}="yes"
+  '';
+  boot.initrd.systemd.storePaths = [
+    "${pkgs.coreutils}/bin/sleep"
+    enroll
+  ];
   boot.initrd.systemd.services.systemd-cryptenroll-firstboot = {
     unitConfig.FailureAction = "poweroff-force";
     serviceConfig.UMask = "0077";
