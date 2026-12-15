@@ -34,18 +34,21 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
-| `usb/install.log` and `usb/first.log` | Install and boot with an enlarged USB drive still attached, including duplicate partition UUIDs |
+| `usb/install.log` and `usb/first.log` | Replace a stray ESP policy and boot with the enlarged installer still attached, including duplicate partition UUIDs |
 | `usb/missing.log` and `usb/abort.log` | Refuse to rebind a disk without state or with an incorrect confirmation |
+| `usb/foreign.log` | Stop before repart when the installed disk has another board's identity |
 | `usb/rebind.log` and `usb/recovered.log` | Restore only the machine-specific partition UUID, compare GPTs and boot again |
 | `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
 | `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
+| `reseal.log` and `retired-reseal.log` | Enroll a new TPM slot with a temporary recovery password and deny automatic unlock of the old disk |
 | `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
-| `repair.log`, `after.log` and `commit.log` | Restage B, bless it and retry a deliberately deferred policy commit |
+| `repair.log` and `unhealthy.log` | Restage B and check that a failed system service leaves the attempt counter in place |
+| `after.log` and `commit.log` | Bless a healthy B and retry a deliberately deferred policy commit |
 | `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |
 | `reuse.log` and `request.log` | Reuse A, authenticate a homed user in a volatile container and reject a signed downgrade |
-| `reset.log` | Recreate state and verify the previous home and markers are gone |
+| `reset.log` and `retired-reset.log` | Recreate state, check the previous home and markers are gone and deny automatic unlock of the old disk |
 
 [The guest probe](../tests/probe.nix) checks more than boot success. It
 inspects kernel lockdown, signature enforcement, the sealed verity keyring,
