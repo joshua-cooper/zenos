@@ -16,7 +16,7 @@ pkgs.writeShellApplication {
     swtpm
     gnugrep
     e2fsprogs
-    guest.assemble
+    next.assemble
   ];
   text = ''
     umask 077
@@ -28,8 +28,6 @@ pkgs.writeShellApplication {
     ${third.sign}/bin/sign-release keys third
     mkfs.ext4 -q -d next -F update.raw 800M
     mkfs.ext4 -q -d third -F reuse.raw 800M
-    assemble keys/verity.crt release disk.raw
-    truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
     boot() {
       local image=$1
@@ -38,6 +36,20 @@ pkgs.writeShellApplication {
         -m 4096 -smp 2 -nic none -display none -no-reboot \
         -drive "if=virtio,format=raw,file=$image" "$@"
     }
+    # A separate installer VM writes the test disk through a block device.
+    mkfs.ext4 -q -F disk.raw 16G
+    mkdir live
+    (
+      cd live
+      bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd ../keys/db.crt
+      mkfs.ext4 -q -d ../release -F media.raw 800M
+      assemble ../keys/verity.crt ../next installer.raw
+      truncate -s 16G installer.raw
+      boot installer.raw -drive if=virtio,format=raw,file=media.raw,readonly=on \
+        -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
+      grep -F 'Expected an unused' installer.log
+      grep -F ']: PASS installer' installer.log
+    )
     boot disk.raw >first.log 2>&1
     grep -F ']: PASS 1 first' first.log
     cp --reflink=auto disk.raw old.raw

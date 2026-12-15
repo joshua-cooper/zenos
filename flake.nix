@@ -25,7 +25,11 @@
           id = "zen";
           slotGiB = 1;
           inherit version;
-          modules = [ ./tests/guest.nix ] ++ nixpkgs.lib.optional (version == "3") ./tests/containers.nix;
+          modules = [
+            ./tests/guest.nix
+          ]
+          ++ nixpkgs.lib.optional (version == "2") (import ./tests/install.nix guest.install)
+          ++ nixpkgs.lib.optional (version == "3") ./tests/containers.nix;
         };
       guest = testImage "1";
       next = testImage "2";
@@ -36,6 +40,7 @@
         default = laptop.payload;
         signLaptop = laptop.sign;
         assembleLaptop = laptop.assemble;
+        install = laptop.install;
         vm = import ./tests/vm.nix {
           inherit pkgs;
           image = laptop;

@@ -23,11 +23,15 @@ let
     inherit id version;
     inherit (machine) pkgs config;
   };
-in
-{
-  inherit machine payload;
   assemble = import ./assemble.nix {
     inherit id version slotGiB;
+    inherit (machine) pkgs;
+  };
+in
+{
+  inherit machine payload assemble;
+  install = import ./install.nix {
+    inherit assemble swapGiB;
     inherit (machine) pkgs;
   };
   sign = import ./sign.nix {
