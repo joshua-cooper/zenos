@@ -1,0 +1,93 @@
+# Using ZenOS
+
+## Accounts and input
+
+The console wizard creates one administrator with an encrypted home.
+Use the account password for a cold login. Even if GDM supports a fingerprint
+for an open session, it cannot derive the LUKS key for a closed home from a
+fingerprint. Administrative authentication stays separate from the reader.
+
+Use [homectl](https://www.freedesktop.org/software/systemd/man/262/homectl.html)
+to manage accounts and home sizes. GNOME's Users panel has limited support
+for homed. Prefer `homectl passwd` when changing the password. Back up home
+data while logged in.
+
+```sh
+homectl inspect "$USER"
+homectl passwd "$USER"
+sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G
+```
+
+The extra account has no administrator group by default. Adjust the example
+size to fit available space on `/home`.
+
+Use **Settings → Keyboard → Input Sources** to add layouts or IBus engines.
+Switch with Super+Space. Engines include Pinyin, Chewing, Hangul, Mozc,
+Bamboo and m17n. Per-user settings live in the home. Choose the time zone in
+Settings. Machine-wide changes to files under `/etc` generally require a new
+image.
+
+## Apps
+
+Use GNOME Software to install and update Flatpaks. Flathub is configured as
+a system remote. Files provides the native file chooser used by desktop
+portals, and Ptyxis opens a host shell. A web browser, document editors and
+other applications can be installed at runtime.
+
+```sh
+flatpak remotes --show-details
+flatpak install --system flathub org.gnome.Calculator
+flatpak run org.gnome.Calculator
+flatpak info --show-permissions org.gnome.Calculator
+flatpak update
+```
+
+Review app origins and permissions. System installs live under `/var/lib/flatpak`
+and app data normally lives in `~/.var/app`. OS updates leave both in place.
+Back up data separately before a factory reset.
+
+## A temporary machine using the host OS
+
+[The volatile example](https://0pointer.net/blog/running-an-container-off-the-host-usr.html)
+uses a temporary root with the host's `/usr`. The name `volatile` selects
+[the supplied nspawn settings](../os/containers.nix).
+
+```sh
+sudo systemd-nspawn -M volatile -D / --bind-user="$USER" -b systemd.firstboot=no
+```
+
+At the console, log in with the host user and password. From another host
+terminal, `sudo machinectl poweroff volatile` stops the container. The root
+filesystem disappears. **Changes in the bound home persist.** Use this only
+for trusted code. `--bind-user` exposes the writable home and user record,
+including password material. This invocation shares the host network.
+
+## A persistent Fedora toolchain
+
+For development that needs packages, import a separate Fedora user space
+with [importctl](https://www.freedesktop.org/software/systemd/man/262/importctl.html).
+This example uses a mutable remote tag. Pick a trusted image and verify its
+provenance before running it with privileges.
+
+```sh
+sudo importctl -m pull-oci quay.io/fedora/fedora:45 dev
+sudo systemd-nspawn --timezone=off -M dev dnf -y install make
+sudo systemd-nspawn --timezone=off -M dev make --version
+sudo systemd-nspawn --timezone=off -M dev
+```
+
+Type `exit` to stop the shell. The filesystem and installed packages remain
+under `/var/lib/machines`. Manage container updates separately. This rootful
+example shares the host network and has no host home binding.
+
+For a per-user image with an isolated network, the following works without
+a root shell. The import needs connectivity. The shell has no external
+network unless you configure it.
+
+```sh
+importctl --user -m pull-oci quay.io/fedora/fedora:45 sandbox
+systemd-nspawn --user -M sandbox --private-network
+```
+
+[nspawn](https://www.freedesktop.org/software/systemd/man/262/systemd-nspawn.html)
+shares the host kernel. Use a separate VM for untrusted workloads.
