@@ -19,6 +19,9 @@ with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 | [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted `/var` and swap, home pool, local identity |
 | [Update](../lib/updates.nix) | Verified newer release | Inactive slot and counted boot entry, then a TPM policy commit |
 
+The [payload](../lib/payload.nix) joins two Nix outputs. The partition
+build makes the filesystem and verity tree. The boot build consumes the
+root hash, so initrd-only changes can reuse the entire filesystem.
 Build-time repart has just one data/hash/signature group. It defers the
 signature until `systemd-repart --join-signature` can run offline. The kernel
 command line is constructed with the actual root hash before the UKI is
