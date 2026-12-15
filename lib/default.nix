@@ -4,6 +4,7 @@
   version,
   modules,
   swapGiB ? 4,
+  slotGiB ? 12,
 }:
 let
   system = "x86_64-linux";
@@ -20,6 +21,10 @@ let
 in
 {
   inherit machine payload;
+  assemble = import ./assemble.nix {
+    inherit id version slotGiB;
+    inherit (machine) pkgs;
+  };
   sign = import ./sign.nix {
     inherit payload id version;
     inherit (machine) pkgs config;

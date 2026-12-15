@@ -11,6 +11,7 @@
       mkImage = import ./lib { inherit nixpkgs; };
       guest = mkImage {
         id = "zen";
+        slotGiB = 1;
         version = "1";
         modules = [ ./tests/guest.nix ];
       };
@@ -21,6 +22,7 @@
         guest = guest.toplevel;
         payload = guest.payload;
         sign = guest.sign;
+        assemble = guest.assemble;
         firmware = pkgs.OVMFFull.fd;
         initrd = guest.initialRamdisk;
         tools = pkgs.buildEnv {
@@ -36,6 +38,7 @@
             jq
             qemu_kvm
             swtpm
+            python3Packages.virt-firmware
             nixfmt
           ];
         };
