@@ -73,6 +73,10 @@ dialog measurement.log 'Destination disk' /dev/vda
 grep -F 'Cannot validate TPM measurements. Disk unchanged.' measurement.log
 mdel -i "$esp" ::EFI/BOOT/BOOTX64.EFI.extra.d/test.cred
 
+dialog check.log 'Destination disk' CHECK
+grep -F 'Installer, Secure Boot and TPM checks passed. No disk selected.' check.log
+test "$(stat -c %b target.raw)" = 0
+
 # Leave the superblock intact to exercise the full media check.
 python3 "$tests/tamper.py" zen_1 8388608
 dialog corrupt.log

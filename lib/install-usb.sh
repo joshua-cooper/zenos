@@ -10,6 +10,7 @@ hash=$(< /etc/verity.d/usrhash)
 veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity "$hash"
 
 lsblk -d -o PATH,SIZE,MODEL,SERIAL,TRAN,RO
+echo "Enter CHECK to test boot support without selecting a disk."
 echo "For a motherboard replacement, enter REBIND instead of a destination."
 printf 'Destination disk (full path, empty to cancel): '
 IFS= read -r target
@@ -20,7 +21,6 @@ if [[ $target == REBIND ]]; then
     exit 0
 fi
 [[ -n $target ]] || exit 0
-select_disk "$target"
 echo "Checking TPM measurements..."
 mcopy -i /dev/disk/by-designator/esp ::EFI/BOOT/BOOTX64.EFI /run/installer.efi
 if ! SYSTEMD_LOG_LEVEL=warning "$imagePcrlock" --check /run/installer.efi >/dev/null; then
@@ -28,6 +28,11 @@ if ! SYSTEMD_LOG_LEVEL=warning "$imagePcrlock" --check /run/installer.efi >/dev/
     exit 1
 fi
 rm /run/installer.efi
+if [[ $target == CHECK ]]; then
+    echo "Installer, Secure Boot and TPM checks passed. No disk selected."
+    exit 0
+fi
+select_disk "$target"
 printf 'Swap in GiB [%s]: ' "$defaultSwap"
 IFS= read -r swap
 confirm_install "${swap:-$defaultSwap}"

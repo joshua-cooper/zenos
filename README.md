@@ -32,8 +32,9 @@ Use a new VM directory if you tried the earlier encrypted-root prototype.
 The switch to a separate `/var` requires a fresh installation.
 
 To try the [USB installer](docs/validation.md#gnome-and-recovery), start
-with `nix run .#vm -- --usb "$HOME/zenos-usb-vm"`. After the installer powers
-off, run again with the same directory and omit `--usb`.
+with `nix run .#vm -- --usb "$HOME/zenos-usb-vm"`. Enter **CHECK** at the
+destination prompt for a test without selecting a disk. Run with `--usb`
+again to install. After installation, omit `--usb` to boot that VM.
 
 For the headless integration suite use a separate, **new** directory.
 

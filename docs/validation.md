@@ -36,6 +36,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `rejected.log` | Last of several negative tests for manifest, size and checksum verification |
 | `usb/bank.log` and `usb/measurement.log` | Refuse installation without a SHA-256 bank or with an unexpected [credential measured into PCR 12](https://www.freedesktop.org/software/systemd/man/262/systemd-stub.html) |
 | `usb/obsolete.log` | Reject a TPM with SHA-256 but without the PolicyAuthorizeNV command |
+| `usb/check.log` | Complete the installer preflight without selecting or writing a target |
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
@@ -83,9 +84,11 @@ changed. Use a new directory for a fresh build.
 To test the actual installer and board recovery, start with a new directory
 and a blank virtual NVMe disk. The USB drive carries the signed installation
 image. Follow the [installation instructions](operations.md#boot-the-signed-usb-image)
-inside the guest. Omit `--usb` after the installer powers off.
+inside the guest. Run with `--usb` once for **CHECK** and again to install.
+Omit `--usb` to boot the installed disk.
 
 ```sh
+nix run .#vm -- --usb "$HOME/zenos-usb-vm"
 nix run .#vm -- --usb "$HOME/zenos-usb-vm"
 nix run .#vm -- "$HOME/zenos-usb-vm"
 ```
