@@ -61,8 +61,10 @@ system connections on encrypted `/var`. The desktop uses iwd for Wi-Fi
 and systemd-resolved for DNS. It can look up multicast names without
 advertising its own.
 
-The [firewall](../os/network.nix) opens no TCP or UDP ports on ordinary
-connections. When you share a connection, NetworkManager assigns the
+On ordinary connections the [firewall](../os/network.nix) permits
+[DHCPv6 replies](https://github.com/firewalld/firewalld/blob/v2.5.2/config/services/dhcpv6-client.xml)
+to the link-local address on UDP port 546. Other unsolicited TCP and
+UDP traffic stays blocked. When you share a connection, NetworkManager assigns the
 sharing interface to a dedicated [zone](https://firewalld.org/documentation/man-pages/firewalld.zone.html).
 Clients can use DHCP, DNS and ICMP on the laptop and reach the upstream
 network through it. Check current assignments with

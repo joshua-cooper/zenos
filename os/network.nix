@@ -22,6 +22,9 @@
       CleanupOnExit = false;
       StrictForwardPorts = true;
     };
+    # DHCPv6 requests use multicast. The unicast reply to the client's
+    # link-local address doesn't match an established connection.
+    zones.nixos-fw-default.services = [ "dhcpv6-client" ];
     # NetworkManager selects this zone only while sharing a connection.
     # Forward client traffic, but omit SSH from the stock hotspot zone.
     zones.nm-shared = {

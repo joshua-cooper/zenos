@@ -209,6 +209,9 @@ with a tested rescue path.
   translation and strict invalidation. Test USB4 authorization and the
   internal keyboard in the recovery wizard. Attach a USB drive before
   power-on and while locked, then reconnect after signing in.
+- On a managed IPv6 network, check `nmcli -f IP6,DHCP6 device show` for
+  a DHCPv6 lease and a route. Check the active zone with
+  `run0 firewall-cmd --list-all`. Expect only `dhcpv6-client` under services.
 - Exercise the panel, external displays, sleep and wake, charging, Wi-Fi,
   Bluetooth, speakers, microphone, camera, touchpad and fingerprint sensor.
   Test firmware updates only with backups and a working recovery method.
