@@ -35,9 +35,11 @@ the laptop unattended if access to its memory is a concern.
 
 Use **Settings → Keyboard → Input Sources** to add layouts or IBus engines.
 Switch with Super+Space. Engines include Pinyin, Chewing, Hangul, Mozc,
-Bamboo and m17n. Per-user settings live in the home. Choose the time zone in
-Settings. Machine-wide changes to files under `/etc` generally require a new
-image.
+Bamboo and m17n. Choose a display language and regional formats in
+[Region & Language](https://help.gnome.org/gnome-help/session-language.html),
+then sign out and back in. The language applies to the account. The
+system default remains in the image. Time zone changes in Settings
+persist on encrypted `/var`.
 
 ## USB devices
 

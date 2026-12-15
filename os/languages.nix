@@ -32,6 +32,9 @@ let
     '') families;
 in
 {
+  # Keep /etc/locale.conf as the machine default. A fixed LANG in PAM
+  # or the shell profile would overwrite the user's choice from GDM.
+  environment.sessionVariables.LANG = lib.mkForce null;
   i18n = {
     extraLocales = "all";
     inputMethod.ibus.engines = with pkgs.ibus-engines; [
