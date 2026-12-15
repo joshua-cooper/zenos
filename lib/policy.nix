@@ -111,6 +111,23 @@ in
     systemd-pcrmachine.wantedBy = [ "sysinit.target" ];
     systemd-pcrproduct.wantedBy = [ "sysinit.target" ];
     systemd-pcrphase-factory-reset.wantedBy = [ "factory-reset.target" ];
+    # Retire just our NV index at the point of reboot. A queued request
+    # can still be cancelled. Other software may have keys on this TPM.
+    systemd-tpm2-clear.enable = false;
+    systemd-factory-reset-reboot = {
+      unitConfig.Requisite = "systemd-factory-reset-request.service";
+      serviceConfig.Type = "oneshot";
+      environment.SYSTEMD_XBOOTLDR_PATH = "/run/image";
+      script = ''
+        exec 9>/run/image/update.lock
+        ${pkgs.util-linux}/bin/flock -w 60 9
+        status=0
+        ${package}/lib/systemd/systemd-factory-reset status || status=$?
+        test "$status" = 11 # Reset is pending for the next boot.
+        ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
+        exec ${pcrlock} --policy=/run/systemd/pcrlock.json remove-policy
+      '';
+    };
   };
   system.build.imagePolicy = policy;
   environment.systemPackages = [
