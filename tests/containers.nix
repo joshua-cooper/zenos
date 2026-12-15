@@ -5,6 +5,7 @@ let
     export PATH=/usr/bin
     findmnt -rn -M / -t tmpfs
     findmnt -rn -M /usr -t erofs -O ro
+    test -s /etc/ssl/certs/ca-certificates.crt
     test -x /run/current-system/sw/bin/bash
     ${pkgs.pamtester}/bin/pamtester login tester authenticate acct_mgmt open_session \
       < "$CREDENTIALS_DIRECTORY/pam.test"

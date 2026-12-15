@@ -17,8 +17,7 @@ let
     "${package}/share/factory/etc/pam.d/other"
     (pkgs.writeText "session" "session required ${package}/lib/security/pam_systemd.so\n")
   ];
-  # Give a volatile container the vendor defaults, never the host's
-  # live /etc, user database or hardware-specific units.
+  # Use vendor defaults in place of host accounts and hardware units.
   defaults = pkgs.linkFarm "volatile-defaults" {
     "os-release" = config.environment.etc."os-release".source;
     "systemd/systemd" = "${package}/lib/systemd/systemd";
@@ -79,6 +78,7 @@ in
       BindReadOnly = [
         "/usr/nix:/nix"
         "${vendor}:/usr/lib"
+        "/etc/ssl/certs"
       ];
     };
   };
