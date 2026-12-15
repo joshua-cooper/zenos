@@ -156,8 +156,9 @@ in
           SizeMinBytes = "${toString sizes.var}M";
           Weight = 1000;
           CopyFiles = [
-            "/pwd.lock:/lib/nixos/etc/.pwd.lock"
-            "/swap.key:${swapKey}"
+            "/systemd/pcrlock.json:/lib/systemd/pcrlock.json"
+            "/repart/pwd.lock:/lib/nixos/etc/.pwd.lock"
+            "/repart/swap.key:${swapKey}"
           ];
           MakeDirectories = "/log/journal";
         }
@@ -197,7 +198,7 @@ in
         ""
         (builtins.concatStringsSep " " [
           "${package}/bin/systemd-repart --seed=%m --dry-run=no --definitions=/etc/repart.d --definitions=/run/repart.d"
-          "--copy-source=/run/repart --key-file=/run/repart/swap.key"
+          "--copy-source=/run --key-file=/run/repart/swap.key"
           tpmOptions
           "--tpm2-pcrlock=/run/systemd/pcrlock.json"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"

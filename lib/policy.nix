@@ -24,22 +24,39 @@ let
       --components=${package}/lib/pcrlock.d --components="$dir" \
       --policy="$target" make-policy
   '';
+  saved = "/var/lib/systemd/pcrlock.json";
+  # /var holds the original policy. Publish a copy for use before unlock.
+  publish = pkgs.writeShellScript "publish-image-policy" ''
+    set -eu
+    ${pkgs.coreutils}/bin/cp ${saved} /boot/loader/pcrlock.new
+    ${pkgs.coreutils}/bin/mv -T /boot/loader/pcrlock.new /boot/loader/pcrlock.json
+    ${pkgs.coreutils}/bin/sync -f /boot
+    ${pkgs.coreutils}/bin/cp ${saved} /run/systemd/pcrlock.json
+  '';
   policy = pkgs.writeShellScriptBin "image-policy" ''
     set -eu
-    ${pkgs.diffutils}/bin/cmp /run/systemd/pcrlock.json /boot/loader/pcrlock.json
-    ${makePolicy} /boot/loader/pcrlock.json ${current} "$@"
-    ${pkgs.coreutils}/bin/sync -f /boot
-    ${pkgs.coreutils}/bin/cp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
+    ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
+    ${pkgs.diffutils}/bin/cmp ${saved} /boot/loader/pcrlock.json
+    ${makePolicy} ${saved} ${current} "$@"
+    exec ${publish}
   '';
   prepare = pkgs.writeShellScript "prepare-image-policy" ''
     set -euo pipefail
-    if ! test -s /efi/loader/pcrlock.json; then
-      # Never regenerate a policy just because a running release lost access.
-      if test -b /dev/disk/by-designator/var-luks; then exit 0; fi
+    if test -b /dev/disk/by-designator/var-luks; then
+      # A missing policy on a provisioned machine requires recovery.
+      if test -s /efi/loader/pcrlock.json; then
+        ${pkgs.coreutils}/bin/cp /efi/loader/pcrlock.json /run/systemd/pcrlock.json
+      fi
+    elif test -b /dev/disk/by-designator/swap-luks; then
+      echo "Missing /var for this machine. After a board change, use REBIND on the installer." >&2
+      exit 1
+    else
+      # Generate our own NV index, even when the ESP already contains a policy.
       uki=$(${package}/bin/bootctl --esp-path=/efi --print-stub-path)
-      ${makePolicy} /efi/loader/pcrlock.json "$uki"
+      ${makePolicy} /run/systemd/pcrlock.json "$uki"
+      ${pkgs.coreutils}/bin/cp /run/systemd/pcrlock.json /efi/loader/pcrlock.json
+      ${pkgs.coreutils}/bin/sync -f /efi
     fi
-    ${pkgs.coreutils}/bin/cp /efi/loader/pcrlock.json /run/systemd/pcrlock.json
   '';
 in
 {
@@ -61,6 +78,7 @@ in
       "${pkgs.coreutils}/bin/cp"
       "${pkgs.coreutils}/bin/mktemp"
       "${pkgs.coreutils}/bin/rm"
+      "${pkgs.coreutils}/bin/sync"
     ];
     services.image-policy = {
       description = "Prepare TPM release policy";
@@ -102,6 +120,7 @@ in
         package
         pkgs.coreutils
         pkgs.util-linux
+        pkgs.jq
       ];
       text = ''
         exec 9>/run/image/update.lock
@@ -112,17 +131,25 @@ in
 
         # Stage a fresh NV policy. A replacement TPM cannot authorize
         # changes to the previous one. Retain all non-TPM recovery slots.
-        dir=$(mktemp -d /boot/loader/reseal.XXXXXX)
+        dir=$(mktemp -d /var/lib/systemd/reseal.XXXXXX)
         trap 'rm -rf "$dir"' EXIT
+        export SYSTEMD_XBOOTLDR_PATH="$dir"
+        cp ${saved} "$dir/old.json"
         ${makePolicy} "$dir/pcrlock.json" ${current}
         if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
           --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/var-luks; then
           ${pcrlock} --policy="$dir/pcrlock.json" remove-policy
           exit 1
         fi
-        mv -T "$dir/pcrlock.json" /boot/loader/pcrlock.json
-        sync -f /boot
-        cp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
+        mv -T "$dir/pcrlock.json" ${saved}
+        sync -f /var
+        ${publish}
+        # Old LUKS headers still reference the old NV index. Retire it
+        # only when the storage root key identifies the same TPM.
+        if jq -se '.[0].srkHandle == .[1].srkHandle and .[0].nvIndex != .[1].nvIndex' \
+          "$dir/old.json" ${saved} >/dev/null; then
+          ${pcrlock} --policy="$dir/old.json" remove-policy
+        fi
       '';
     })
   ];

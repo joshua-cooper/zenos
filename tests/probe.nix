@@ -49,6 +49,7 @@
       test -s /run/image/pcr.pem
       test -s /boot/loader/pcrlock.json
       test -s /run/systemd/pcrlock.json
+      cmp /var/lib/systemd/pcrlock.json /run/systemd/pcrlock.json
       cmp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
       cryptsetup luksDump --dump-json-metadata /dev/disk/by-designator/var-luks |
         jq -e '.tokens[] | select(.type == "systemd-tpm2") |
