@@ -1,4 +1,52 @@
-{ config, ... }:
+{ config, pkgs, ... }:
+let
+  inherit (config.systemd) package;
+  bus = pkgs.makeDBusConf.override {
+    apparmor = "disabled";
+    suidHelper = "/bin/false";
+    serviceDirectories = [ package ];
+  };
+  # pam_unix runs this helper with a clean environment. Expose systemd's
+  # shadow database to it for --bind-user, without installing setuid files.
+  checkPassword = pkgs.writeShellScript "unix_chkpwd" ''
+    export LD_LIBRARY_PATH=${package}/lib
+    exec ${config.security.pam.package}/bin/unix_chkpwd "$@"
+  '';
+  # Give a volatile container the vendor defaults, never the host's
+  # live /etc, user database or hardware-specific units.
+  defaults = pkgs.linkFarm "volatile-defaults" {
+    "os-release" = config.environment.etc."os-release".source;
+    "systemd/systemd" = "${package}/lib/systemd/systemd";
+    "systemd/system/dbus.service.d/nss.conf" = pkgs.writeText "nss.conf" ''
+      [Service]
+      Environment=LD_LIBRARY_PATH=${package}/lib
+    '';
+    "systemd/system/nscd.service" =
+      pkgs.writeText "nscd.service"
+        config.systemd.units."nscd.service".text;
+    "systemd/system-preset/00-volatile.preset" = pkgs.writeText "volatile.preset" ''
+      enable systemd-userdbd.socket
+      enable nscd.service
+      disable *
+    '';
+    "sysusers.d/dbus.conf" = "${pkgs.dbus}/lib/sysusers.d/dbus.conf";
+    "sysusers.d/nscd.conf" = pkgs.writeText "nscd.conf" "u nscd -";
+    "tmpfiles.d/volatile.conf" = pkgs.writeText "volatile.conf" ''
+      L /etc/dbus-1 - - - - ${bus}
+      L /etc/zoneinfo - - - - ${pkgs.tzdata}/share/zoneinfo
+      L /run/wrappers/bin/unix_chkpwd - - - - ${checkPassword}
+      L /run/current-system/sw - - - - /usr
+    '';
+  };
+  vendor = pkgs.symlinkJoin {
+    name = "container-lib";
+    paths = [
+      defaults
+      "${package}/example"
+      "${pkgs.dbus}/etc"
+    ];
+  };
+in
 {
   # The kernel-specific build includes the BPF programs for managed user
   # namespaces and mounting layered OCI images in them.
@@ -11,4 +59,20 @@
   ];
   systemd.sockets.systemd-nsresourced.wantedBy = [ "sockets.target" ];
   systemd.sockets.systemd-mountfsd.wantedBy = [ "sockets.target" ];
+
+  systemd.nspawn.volatile.settings = {
+    Exec = {
+      PrivateUsers = "pick";
+      Environment = "PATH=/usr/bin";
+      LinkJournal = "no";
+      Timezone = "bind";
+    };
+    Files = {
+      Volatile = true;
+      BindReadOnly = [
+        "/usr/nix:/nix"
+        "${vendor}:/usr/lib"
+      ];
+    };
+  };
 }

@@ -35,10 +35,11 @@ pkgs.runCommand "${release}-payload"
     passthru = { inherit definitions; };
   }
   ''
-    mkdir -p tree/lib "$out"
+    mkdir -p tree/lib tree/share "$out"
     cp -L ${toplevel}/etc/os-release tree/lib/
     cp -as ${config.system.path}/bin tree/bin
     ln -s bin tree/sbin
+    ln -s ${config.systemd.package}/share/factory tree/share/factory
     tar --mtime=@1 --sort=name -cf - -C tree . -C / -T ${closure}/store-paths |
       mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
         -zzstd usr.raw
