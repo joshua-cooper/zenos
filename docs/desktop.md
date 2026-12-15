@@ -20,7 +20,7 @@ reports space for your files.
 homectl inspect "$USER"
 homectl passwd "$USER"
 sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G \
-  --auto-resize-mode=off --luks-offline-discard=no
+  --rebalance-weight=off --auto-resize-mode=off --luks-offline-discard=no
 ```
 
 The extra account has no administrator group by default. Adjust the example
