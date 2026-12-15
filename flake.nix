@@ -15,6 +15,7 @@
         swapGiB = 128;
         modules = [
           ./os/desktop.nix
+          ./os/containers.nix
           ./os/framework.nix
         ];
       };
