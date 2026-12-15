@@ -15,13 +15,31 @@ in
   };
   boot.initrd.systemd.contents."/etc/systemd/hostname-wordlist/1".source = worlds;
   environment.etc."systemd/hostname-wordlist/1".source = worlds;
+  i18n = {
+    extraLocales = "all";
+    inputMethod.ibus.engines = with pkgs.ibus-engines; [
+      bamboo
+      chewing
+      hangul
+      libpinyin
+      m17n
+      mozc
+    ];
+  };
+  fonts.packages = [ pkgs.noto-fonts ];
   networking.networkmanager = {
     enable = true;
     settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
     wifi.backend = "iwd";
   };
   services = {
-    desktopManager.gnome.enable = true;
+    desktopManager.gnome = {
+      enable = true;
+      favoriteAppsOverride = ''
+        [org.gnome.shell]
+        favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Ptyxis.desktop']
+      '';
+    };
     displayManager.gdm.enable = true;
     gnome = {
       core-apps.enable = false;
@@ -63,12 +81,13 @@ in
     url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";
   };
-  security.rtkit.enable = true;
+  programs.bash.vteIntegration = true;
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
     gnome-user-docs
     gnome-extensions-app
   ];
+  # Native portal file chooser and host terminal. Install other apps in Software.
   environment.systemPackages = with pkgs; [
     nautilus
     ptyxis
