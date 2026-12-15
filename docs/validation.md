@@ -49,7 +49,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `repair.log` and `unhealthy.log` | Restage B and check that a failed system service leaves the attempt counter in place |
 | `after.log` and `commit.log` | Bless a healthy B and retry a deliberately deferred policy commit |
 | `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |
-| `reuse.log` and `request.log` | Reuse A, authenticate a homed user in a volatile container and reject a signed downgrade |
+| `reuse.log` and `request.log` | Reuse A, allocate a managed user namespace, authenticate a homed user in a volatile container and reject a signed downgrade |
 | `reset.log` and `retired-reset.log` | Recreate state, check the previous home and markers are gone and deny automatic unlock of the old disk |
 
 [The guest probe](../tests/probe.nix) checks more than boot success. It

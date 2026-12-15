@@ -45,6 +45,9 @@ in
     findmnt -rn -M /home/tester -t btrfs -O nodev,nosuid
     cp ${pkgs.coreutils}/bin/true /home/tester/true
     /home/tester/true
+    # nsresourced can start successfully with its BPF interfaces disabled.
+    systemd-run --wait --pipe -p PrivateUsers=managed /usr/bin/cat /proc/self/uid_map |
+      grep -E '^ *0 +[1-9][0-9]* +65536$'
     ${config.systemd.package}/bin/systemd-nspawn -M volatile -D / --bind-user=tester \
       --register=no --console=read-only --load-credential=pam.test:/run/pam.test \
       --load-credential=systemd.extra-unit.probe.service:${unit} \
