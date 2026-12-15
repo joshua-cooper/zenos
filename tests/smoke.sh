@@ -159,6 +159,7 @@ boot disk.raw -drive "$media" >request.log 2>&1
 grep -F ']: PASS 3 again' request.log
 grep -F ']: PASS container' request.log
 grep -F 'Refusing to update 3 to 2' request.log
+grep -F 'Factory reset cancelled.' request.log
 grep -F 'Removed NV index' request.log
 cp --reflink=auto disk.raw before-reset.raw
 boot disk.raw >reset.log 2>&1

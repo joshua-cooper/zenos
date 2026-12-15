@@ -26,6 +26,19 @@ let
       --policy="$target" make-policy
   '';
   saved = "/var/lib/systemd/pcrlock.json";
+  reset = "${package}/lib/systemd/systemd-factory-reset";
+  # remove-policy unlinks its input even when the TPM times out. All
+  # callers hold the update lock. Keep the original intact for retries.
+  retire = pkgs.writeShellScript "retire-image-policy" ''
+    set -eu
+    export SYSTEMD_XBOOTLDR_PATH=/run/image
+    for delay in 0 1 2; do
+      ${pkgs.coreutils}/bin/sleep "$delay"
+      ${pkgs.coreutils}/bin/cp "$1" /run/image/retiring.json
+      if ${pcrlock} --policy=/run/image/retiring.json remove-policy; then exit 0; fi
+    done
+    exit 1
+  '';
   # /var holds the original policy. Publish a copy for use before unlock.
   publish = pkgs.writeShellScript "publish-image-policy" ''
     set -eu
@@ -124,15 +137,19 @@ in
     systemd-factory-reset-reboot = {
       unitConfig.Requisite = "systemd-factory-reset-request.service";
       serviceConfig.Type = "oneshot";
-      environment.SYSTEMD_XBOOTLDR_PATH = "/run/image";
       script = ''
         exec 9>/run/image/update.lock
         ${pkgs.util-linux}/bin/flock -w 60 9
         status=0
-        ${package}/lib/systemd/systemd-factory-reset status || status=$?
+        ${reset} status || status=$?
         test "$status" = 11 # Reset is pending for the next boot.
         ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
-        exec ${pcrlock} --policy=/run/systemd/pcrlock.json remove-policy
+        exec ${retire} ${saved}
+      '';
+      postStop = ''
+        if [[ $SERVICE_RESULT != success ]]; then
+          exec ${reset} cancel
+        fi
       '';
     };
   };
@@ -162,7 +179,7 @@ in
         ${makePolicy} "$dir/pcrlock.json" ${current}
         if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
           --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/var-luks; then
-          ${pcrlock} --policy="$dir/pcrlock.json" remove-policy
+          ${retire} "$dir/pcrlock.json"
           exit 1
         fi
         mv -T "$dir/pcrlock.json" ${saved}
@@ -172,7 +189,7 @@ in
         # only when the storage root key identifies the same TPM.
         if jq -se '.[0].srkHandle == .[1].srkHandle and .[0].nvIndex != .[1].nvIndex' \
           "$dir/old.json" ${saved} >/dev/null; then
-          ${pcrlock} --policy="$dir/old.json" remove-policy
+          ${retire} "$dir/old.json"
         fi
       '';
     })

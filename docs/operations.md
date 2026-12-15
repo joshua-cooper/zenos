@@ -309,9 +309,22 @@ immediately**.
 sudo systemctl start factory-reset.target
 ```
 
-If reboot fails, the EFI request can still be pending. Treat the next
-boot as destructive. Once the reset completes, enroll a new recovery
-method and create a new administrator. The OS slots, ESP, firmware trust
-and unrelated TPM keys stay in place. This procedure does not securely
-erase the device or repair a compromised ESP. The machine ID and default
-hostname remain tied to firmware.
+If the TPM operation fails repeatedly, the service tries to cancel the
+request. If reboot fails, **treat the next boot as destructive** until
+you have checked the firmware request.
+
+```sh
+sudo journalctl -b -u systemd-factory-reset-reboot
+sudo /usr/lib/systemd/systemd-factory-reset status
+```
+
+If the status is `pending` and you want to keep the data, use
+`sudo /usr/lib/systemd/systemd-factory-reset cancel` and recheck the
+status before rebooting. Keep the recovery key available. Cancellation
+cannot restore a TPM index that was already removed.
+
+Once the reset completes, enroll a new recovery method and create a new
+administrator. The OS slots, ESP, firmware trust and unrelated TPM keys
+stay in place. This procedure does not securely erase the device or repair
+a compromised ESP. The machine ID and default hostname remain tied to
+firmware.

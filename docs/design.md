@@ -207,8 +207,11 @@ the previous TPM and any matching backups need separate protection.
 The running system's [factory reset](https://systemd.io/FACTORY_RESET/)
 retires the installation's policy when the reset request is pending and
 the system is about to reboot. Clearing the whole TPM is disabled so
-other software can retain its keys. A reset triggered outside the running
-system bypasses this retirement step.
+other software can retain its keys. Each removal attempt uses a copy
+because [pcrlock deletes the policy file even on a TPM error](https://github.com/systemd/systemd/blob/v262.2/src/pcrlock/pcrlock.c#L4182-L4207).
+After three failed attempts the service stops and tries to cancel the
+EFI request. A reset triggered outside the running system bypasses this
+retirement step.
 
 ## Boundaries and next steps
 

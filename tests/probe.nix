@@ -1,5 +1,6 @@
 { config, pkgs, ... }:
 {
+  systemd.services.systemd-factory-reset-reboot.serviceConfig.EnvironmentFile = "-/run/test-tpm";
   systemd.services.image-probe = {
     wantedBy = [ "multi-user.target" ];
     unitConfig.DefaultDependencies = false;
@@ -138,6 +139,16 @@
       fi
       echo "PASS ${config.system.image.version} $stage"
       if test -e /run/test-reset; then
+        # A failed TPM operation must not leave a destructive EFI request.
+        echo SYSTEMD_TPM2_DEVICE=device:/dev/missing > /run/test-tpm
+        systemctl start systemd-factory-reset-request.service
+        if systemctl start systemd-factory-reset-reboot.service; then exit 1; fi
+        ${config.systemd.package}/lib/systemd/systemd-factory-reset status
+        cmp /var/lib/systemd/pcrlock.json /run/systemd/pcrlock.json
+        cmp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
+        rm /run/test-tpm
+        systemctl reset-failed systemd-factory-reset-reboot.service
+        systemctl stop systemd-factory-reset-request.service
         systemctl start factory-reset.target
       else
         systemctl --no-block poweroff
