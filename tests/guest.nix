@@ -8,7 +8,7 @@
   ];
   boot.initrd.systemd.services."systemd-veritysetup@usr".unitConfig.FailureAction = "poweroff-force";
   boot.initrd.systemd.services.image-policy.unitConfig.FailureAction = "poweroff-force";
-  boot.initrd.systemd.services."systemd-cryptsetup@root".unitConfig.FailureAction = "poweroff-force";
+  boot.initrd.systemd.services."systemd-cryptsetup@var".unitConfig.FailureAction = "poweroff-force";
   boot.supportedFilesystems = [ "ext4" ];
   networking.useDHCP = false;
   boot.kernelParams = [

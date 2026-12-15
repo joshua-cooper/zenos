@@ -109,7 +109,7 @@ in
   systemd.services.systemd-homed-firstboot = {
     overrideStrategy = "asDropin";
     # An interrupted setup should prompt again. Check the records on
-    # encrypted root, since the home partition may be unavailable.
+    # encrypted /var, since the home partition may be unavailable.
     unitConfig = {
       ConditionFirstBoot = "";
       ConditionPathExistsGlob = "!/var/lib/systemd/home/*.identity";

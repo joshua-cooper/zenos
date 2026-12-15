@@ -1,16 +1,5 @@
 { config, lib, ... }:
 let
-  bind = source: target: options: mount: {
-    what = "/sysroot${source}";
-    where = "/sysroot${target}";
-    type = "none";
-    inherit options;
-    requiredBy = [ "initrd-fs.target" ];
-    before = [ "initrd-fs.target" ];
-    requires = [ mount ];
-    after = [ mount ];
-    unitConfig.DefaultDependencies = false;
-  };
   accounts = [
     "passwd"
     "group"
@@ -21,6 +10,13 @@ in
 {
   # The signed image is already populated. Hand off directly to systemd.
   boot.uki.settings.UKI.Cmdline = toString config.boot.kernelParams;
+  # Generate matching mounts for the initrd and host. Keep /etc private
+  # so the password lock and machine ID never propagate back into /usr.
+  boot.kernelParams = [
+    "systemd.mount-extra=/usr/nix:/nix:none:bind,ro,nodev,nosuid,x-initrd.mount"
+    "systemd.mount-extra=/usr/etc:/etc:none:bind,ro,nodev,nosuid,private,x-initrd.mount"
+    "systemd.mount-extra=/var/lib/nixos/etc/.pwd.lock:/etc/.pwd.lock:none:bind,x-initrd.mount"
+  ];
   boot.initrd.systemd = {
     root = null;
     services.initrd-find-nixos-closure.enable = false;
@@ -37,12 +33,6 @@ in
       "/run/current-system/kernel-modules".L.argument = "/usr";
       "/run/current-system/firmware".L.argument = "/usr/lib/firmware";
     };
-    mounts = [
-      (bind "/usr/nix" "/nix" "bind,ro,nodev,nosuid" "sysroot-usr.mount")
-      # Keep the writable lock mount out of /usr and volatile containers.
-      (bind "/usr/etc" "/etc" "bind,ro,nodev,nosuid,private" "sysroot-usr.mount")
-      (bind "/var/lib/nixos/etc/.pwd.lock" "/etc/.pwd.lock" "bind" "sysroot-etc.mount")
-    ];
   };
 
   systemd.sysusers.enable = true;
@@ -61,23 +51,13 @@ in
         text = "";
         mode = "0600";
       };
-      machine-id = {
-        source = "/var/lib/nixos/machine-id";
-        mode = "direct-symlink";
-      };
+      # PID 1 binds the firmware ID over the empty file at boot.
+      machine-id.text = "";
       "tmpfiles.d/credstore.conf".text = ''
         z /run/credstore 0700 root root
         z /run/credstore.encrypted 0700 root root
       '';
     };
-  # /etc itself stays read-only. Commit the ID on the state filesystem.
-  systemd.services.systemd-machine-id-commit.unitConfig = {
-    ConditionFirstBoot = [
-      ""
-      "true"
-    ];
-    ConditionPathIsMountPoint = "/var/lib/nixos/machine-id";
-  };
   # NixOS points these daemons at /etc/static when using activation.
   systemd.services.systemd-localed.serviceConfig.UnsetEnvironment =
     "SYSTEMD_ETC_LOCALE_CONF SYSTEMD_ETC_VCONSOLE_CONF";

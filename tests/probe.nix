@@ -38,7 +38,7 @@
       sbverify --cert /run/image/db.crt /boot/EFI/systemd/systemd-bootx64.efi
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
-      for unit in systemd-pcrmachine systemd-pcrfs-root systemd-pcrproduct; do
+      for unit in systemd-pcrmachine systemd-pcrfs@var systemd-pcrproduct; do
         systemctl is-active "$unit"
       done
       systemd-analyze nvpcrs
@@ -50,7 +50,7 @@
       test -s /boot/loader/pcrlock.json
       test -s /run/systemd/pcrlock.json
       cmp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
-      cryptsetup luksDump --dump-json-metadata /dev/disk/by-designator/root-luks |
+      cryptsetup luksDump --dump-json-metadata /dev/disk/by-designator/var-luks |
         jq -e '.tokens[] | select(.type == "systemd-tpm2") |
           ."tpm2-pcrs" == [7,12,13] and ."tpm2-pcr-bank" == "sha256" and
           .tpm2_pubkey_pcrs == [11] and .tpm2_pubkey_ref == "initrd" and
@@ -62,7 +62,7 @@
       keyctl list %:.dm-verity | grep -F 'asymmetric:'
       probe=$(keyctl add user probe sealed @s)
       if keyctl link "$probe" %:.dm-verity; then exit 1; fi
-      cryptsetup status root
+      cryptsetup status var
       cryptsetup status swap
       test "$(blockdev --getsize64 /dev/disk/by-designator/swap-luks)" = $((2 * 1024**3))
       key=/var/lib/cryptsetup-keys.d/swap.key
@@ -91,7 +91,9 @@
       test -x /sbin/modprobe
       test -d /run/booted-system/kernel-modules/lib/modules/$(uname -r)
       test ! -e /run/nixos-etc-metadata
-      findmnt -rn -M / -t btrfs -O nodev,nosuid
+      findmnt -rn -M / -t tmpfs -O nodev,nosuid,noexec
+      findmnt -rn -M /var -S /dev/mapper/var -t btrfs -O nodev,nosuid
+      test "$(lsblk -ndo PARTUUID /dev/disk/by-designator/var-luks)" = "$(systemd-id128 -u var-partition-uuid)"
       findmnt -rn -M /home -t btrfs -O nodev,nosuid,noexec
       findmnt -rn -M /boot -t vfat -O nodev,nosuid,noexec,nosymfollow
       test "$(wc -l < /proc/swaps)" -eq 2
@@ -99,6 +101,8 @@
       for file in activate dry-activate prepare-root bin/switch-to-configuration sw/bin/nix; do
         test ! -e "/run/current-system/$file"
       done
+      findmnt -rn -M /etc/machine-id
+      test ! -s /usr/etc/machine-id
       test "$(cat /etc/machine-id)" = "$(tr -d '-' </sys/class/dmi/id/product_uuid | tr A-F a-f)"
       grep -Ex 'zen-[0-9a-f]{6}' /proc/sys/kernel/hostname
       if test -e /var/lib/image-probe; then stage=again; else stage=first; fi

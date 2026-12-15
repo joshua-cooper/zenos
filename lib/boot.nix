@@ -52,9 +52,8 @@ in
   boot.initrd.availableKernelModules = [ "dm_crypt" ];
   boot.kernelParams = [
     "systemd.machine_id=firmware"
-    "rootflags=nodev,nosuid"
-    "rw"
-    "systemd.image_policy=esp=unprotected:usr=signed:root=encrypted+absent:swap=encrypted+absent+unused:home=unprotected+absent:=ignore"
-    "systemd.image_filter=usr=${id}_${version}:usr-verity=${id}_${version}_verity:usr-verity-sig=${id}_${version}_verity_sig:root=${id}-root:home=${id}-home:swap=${id}-swap"
+    "rootflags=nodev,nosuid,noexec"
+    "systemd.image_policy=esp=unprotected:usr=signed:var=encrypted+absent:swap=encrypted+absent+unused:home=unprotected+absent:=ignore"
+    "systemd.image_filter=usr=${id}_${version}:usr-verity=${id}_${version}_verity:usr-verity-sig=${id}_${version}_verity_sig:var=${id}-var:home=${id}-home:swap=${id}-swap"
   ];
 }

@@ -23,7 +23,7 @@ in
   boot.kernelParams = [
     "module.sig_enforce=1"
     "lockdown=integrity"
-    "root=dissect"
+    "root=tmpfs"
     "mount.usr=dissect"
     "mount.usrflags=ro,nodev,nosuid"
     # An attached installer can have the same hash-derived partition UUIDs.

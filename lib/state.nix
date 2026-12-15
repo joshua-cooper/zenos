@@ -32,7 +32,7 @@ let
   ini = pkgs.formats.ini { listsAsDuplicateKeys = true; };
   swapSize = "${toString swapGiB}G";
   swapDevice = "/dev/disk/by-designator/swap-luks";
-  swapKey = "/var/lib/cryptsetup-keys.d/swap.key";
+  swapKey = "/lib/cryptsetup-keys.d/swap.key";
   seed = pkgs.writeShellScript "state-seed" ''
     set -euo pipefail
     # Preserve the existing geometry. During provisioning accept only a
@@ -51,7 +51,6 @@ let
       printf '[Partition]\nSizeMinBytes=%s\nSizeMaxBytes=%s\n' "$size" "$size" \
         > /run/repart.d/50-swap.conf.d/size.conf
     fi
-    echo uninitialized > /run/repart/machine-id
     umask 077
     : > /run/repart/pwd.lock
     exec ${pkgs.openssl}/bin/openssl rand -out /run/repart/swap.key 64
@@ -64,7 +63,7 @@ in
     "nls_cp437"
     "nls_iso8859_1"
   ];
-  # systemd 262 checks the reset flag on root but not on swap. Wait for
+  # systemd 262 omits the reset check for var and swap. Wait for
   # systemd-factory-reset-complete to retrigger the replacement device.
   boot.initrd.services.udev.packages = [
     (pkgs.writeTextFile {
@@ -75,15 +74,27 @@ in
       '';
     })
   ];
-  # Root protects the swap key so that one recovery key restores both.
+  # /var protects the swap key so that one recovery key restores both.
+  boot.initrd.luks.devices.var = {
+    device = "/dev/disk/by-designator/var-luks";
+    crypttabExtraOpts = [
+      "x-initrd.attach"
+      "tpm2-device=auto"
+      "tpm2-measure-pcr=yes"
+      "tpm2-measure-keyslot-nvpcr=yes"
+    ];
+  };
   boot.initrd.luks.devices.swap = {
     device = swapDevice;
-    keyFile = "/sysroot${swapKey}";
+    keyFile = "/sysroot/var${swapKey}";
     crypttabExtraOpts = [
       "headless"
       "x-initrd.attach"
     ];
   };
+  boot.kernelParams = [
+    "systemd.mount-extra=/dev/mapper/var:/var:btrfs:nodev,nosuid,x-initrd.mount"
+  ];
   boot.initrd.systemd = {
     mounts = [
       {
@@ -99,23 +110,20 @@ in
         };
       }
     ];
-    services."systemd-cryptsetup@root" = unlock;
+    services."systemd-cryptsetup@var" = unlock;
     services."systemd-cryptsetup@swap" = unlock;
     services.systemd-factory-reset-complete = {
       overrideStrategy = "asDropin";
       requires = [ "systemd-repart.service" ];
     };
-    # An uninitialized machine-id is nonempty. Use the persisted sysusers
-    # database as the first boot indicator for this initrd wizard.
+    # The machine-id file in the image is always empty. Check the
+    # persistent sysusers database to distinguish first boot.
     services.systemd-cryptenroll-firstboot = {
       wantedBy = [ "initrd.target" ];
-      unitConfig = {
-        ConditionFileNotEmpty = [
-          ""
-          "!/sysroot/var/lib/nixos/etc/passwd"
-        ];
-        ConditionPathIsEncrypted = "/sysroot/var";
-      };
+      unitConfig.ConditionFileNotEmpty = [
+        ""
+        "!/sysroot/var/lib/nixos/etc/passwd"
+      ];
     };
     sockets.systemd-mute-console.wantedBy = [ "sockets.target" ];
     additionalUpstreamUnits = [
@@ -142,22 +150,16 @@ in
           SizeMaxBytes = swapSize;
         }
       );
-      "60-root.conf" = ini.generate "root.conf" (
-        state "root" "btrfs" {
+      "60-var.conf" = ini.generate "var.conf" (
+        state "var" "btrfs" {
           Encrypt = "tpm2";
-          SizeMinBytes = "${toString sizes.root}M";
+          SizeMinBytes = "${toString sizes.var}M";
           Weight = 1000;
           CopyFiles = [
-            "/machine-id:/var/lib/nixos/machine-id"
-            "/pwd.lock:/var/lib/nixos/etc/.pwd.lock"
+            "/pwd.lock:/lib/nixos/etc/.pwd.lock"
             "/swap.key:${swapKey}"
           ];
-          MakeSymlinks = [
-            "/bin:usr/bin"
-            "/sbin:usr/sbin"
-            "/lib:usr/lib"
-          ];
-          MakeDirectories = "/var/log/journal";
+          MakeDirectories = "/log/journal";
         }
       );
       "70-home.conf" = ini.generate "home.conf" (
@@ -189,10 +191,12 @@ in
       ];
       serviceConfig.RuntimeDirectoryMode = "0700";
       serviceConfig.ExecStartPre = seed;
+      # DPS requires the var partition UUID to derive from the machine ID.
+      # The initrd already knows it, while the image has an empty file.
       serviceConfig.ExecStart = [
         ""
         (builtins.concatStringsSep " " [
-          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --definitions=/run/repart.d"
+          "${package}/bin/systemd-repart --seed=%m --dry-run=no --definitions=/etc/repart.d --definitions=/run/repart.d"
           "--copy-source=/run/repart --key-file=/run/repart/swap.key"
           tpmOptions
           "--tpm2-pcrlock=/run/systemd/pcrlock.json"
@@ -201,8 +205,17 @@ in
       ];
     };
   };
-  # Root is formatted at full size. Only home can grow into trailing space.
-  systemd.services.systemd-growfs-root.enable = false;
+  # Unmount both consumers before closing the mapping on shutdown.
+  systemd.services."systemd-cryptsetup@var" = {
+    overrideStrategy = "asDropin";
+    before = [
+      "var.mount"
+      "etc-.pwd.lock.mount"
+    ];
+  };
+  # repart sets the grow flag even though /var already fills its partition.
+  # Only the home pool can grow into trailing space.
+  systemd.services."systemd-growfs@var".enable = false;
   # The unencrypted outer filesystem only stores home images. homed
   # mounts each decrypted user filesystem separately with exec enabled.
   systemd.units."home.mount" = {

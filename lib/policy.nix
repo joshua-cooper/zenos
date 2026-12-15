@@ -35,7 +35,7 @@ let
     set -euo pipefail
     if ! test -s /efi/loader/pcrlock.json; then
       # Never regenerate a policy just because a running release lost access.
-      if test -b /dev/disk/by-designator/root-luks; then exit 0; fi
+      if test -b /dev/disk/by-designator/var-luks; then exit 0; fi
       uki=$(${package}/bin/bootctl --esp-path=/efi --print-stub-path)
       ${makePolicy} /efi/loader/pcrlock.json "$uki"
     fi
@@ -81,18 +81,17 @@ in
     };
   };
   # These measurements describe the running system. They happen too late
-  # to be inputs to the policy which unlocks root.
+  # to be inputs to the policy which unlocks /var.
   systemd.tpm2.pcrphases.enable = true;
   systemd.additionalUpstreamSystemUnits = [
     "systemd-pcrmachine.service"
-    "systemd-pcrfs-root.service"
+    "systemd-pcrfs@.service"
     "systemd-pcrproduct.service"
     "systemd-pcrphase-factory-reset.service"
   ];
   systemd.services = {
     systemd-pcrmachine.wantedBy = [ "sysinit.target" ];
     systemd-pcrproduct.wantedBy = [ "sysinit.target" ];
-    systemd-pcrfs-root.wantedBy = [ "sysinit.target" ];
     systemd-pcrphase-factory-reset.wantedBy = [ "factory-reset.target" ];
   };
   system.build.imagePolicy = policy;
@@ -117,7 +116,7 @@ in
         trap 'rm -rf "$dir"' EXIT
         ${makePolicy} "$dir/pcrlock.json" ${current}
         if ! systemd-cryptenroll ${tpmOptions} --tpm2-public-key=/run/image/pcr.pem \
-          --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/root-luks; then
+          --tpm2-pcrlock="$dir/pcrlock.json" --wipe-slot=tpm2 /dev/disk/by-designator/var-luks; then
           ${pcrlock} --policy="$dir/pcrlock.json" remove-policy
           exit 1
         fi

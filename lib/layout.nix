@@ -6,16 +6,16 @@
 let
   inherit (pkgs) lib;
   ini = pkgs.formats.ini { };
-  # All capacities here are in MiB. Root must fit one staged release,
+  # All capacities here are in MiB. /var must fit one staged release,
   # including its tree, with room for the UKI, LUKS and filesystem metadata.
   sizes = rec {
     esp = 1024;
     usr = slotGiB * 1024;
     verity = slotGiB * 16;
-    root = usr + verity + 2048;
+    var = usr + verity + 2048;
     home = 1024;
     # Leave 4 MiB for the signature slots, alignment and both GPTs.
-    minimum = esp + 2 * (usr + verity) + root + home + 4;
+    minimum = esp + 2 * (usr + verity) + var + home + 4;
   };
   partition =
     size: fields:

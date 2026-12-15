@@ -108,7 +108,7 @@ grep -F 'Finished Commit the booted image' commit.log
 # The pre-update disk contains the old ESP policy and LUKS header too.
 boot old.raw >replay.log 2>&1
 grep -F 'TPM policy does not match current system state' replay.log
-grep -F 'Failed to start Cryptography Setup for root' replay.log
+grep -F 'Failed to start Cryptography Setup for var' replay.log
 if grep -Fq ']: PASS' replay.log; then exit 1; fi
 
 # Reuse slot A, then offer the previous (correctly signed) release.
@@ -121,3 +121,7 @@ grep -F ']: PASS container' request.log
 grep -F 'Refusing to update 3 to 2' request.log
 boot disk.raw >reset.log 2>&1
 grep -F ']: PASS 3 first' reset.log
+
+# Check shutdown too. The guest probe exits before encrypted state closes.
+if grep -Ei 'ordering cycle|failed to deactivate|failed to unmount|crypt_resize\(\) failed' \
+  ./*.log live/installer.log usb/first.log; then exit 1; fi
