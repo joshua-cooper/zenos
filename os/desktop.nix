@@ -1,6 +1,10 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   system.stateVersion = "26.11";
+  system.nixos = {
+    distroId = "zenos";
+    distroName = "ZenOS";
+  };
   networking.networkmanager.enable = true;
   services = {
     desktopManager.gnome.enable = true;
@@ -23,6 +27,18 @@
       pulse.enable = true;
       alsa.enable = true;
     };
+  };
+  # Only the user created by the console wizard administers this laptop.
+  systemd.services.systemd-homed-firstboot = {
+    overrideStrategy = "asDropin";
+    serviceConfig.ExecStart = [
+      ""
+      "${config.systemd.package}/bin/homectl firstboot --prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
+    ];
+  };
+  environment.etc."flatpak/remotes.d/flathub.flatpakrepo".source = pkgs.fetchurl {
+    url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
+    hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";
   };
   security.rtkit.enable = true;
   environment.gnome.excludePackages = with pkgs; [
