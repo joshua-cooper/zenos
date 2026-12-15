@@ -2,10 +2,6 @@
 # Only the GPT entry needs to change. Leave LUKS and recovery to the OS.
 rebind_var() {
     local expected partition
-    if [[ $(systemd-id128 -u machine-id) != "$(tr A-F a-f </sys/class/dmi/id/product_uuid)" ]]; then
-        echo "Cannot establish the firmware identity." >&2
-        exit 1
-    fi
     expected=$(systemd-id128 -u var-partition-uuid)
     lsblk -o NAME,SIZE,MODEL,SERIAL,PARTLABEL,FSTYPE "$disk"
     partition=$(lsblk -Jlo PARTN,PARTTYPE,PARTLABEL,FSTYPE "$disk" |

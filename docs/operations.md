@@ -109,9 +109,10 @@ keep an independently bootable rescue system. Test the signed USB installer
 on a spare target before relying on it. The installer runs offline with
 public keys only.
 
-1. Ensure UEFI Secure Boot in user mode and TPM 2.0 with a SHA-256 bank are
-   available. Add the public Secure Boot certificate (`db.cer` for DER) to
-   the firmware **db** using a supported owner enrollment method. The USB
+1. Check for a stable, valid SMBIOS product UUID, UEFI Secure Boot in
+   user mode and TPM 2.0 with a SHA-256 bank. Add the public Secure Boot
+   certificate (`db.cer` for DER) to the firmware **db** using a supported
+   owner enrollment method. The USB
    image includes `db.cer` at the root of its EFI partition for firmware
    that can import a certificate from a file. This partition is writable.
    Compare the SHA-256 fingerprint with the one printed by the offline

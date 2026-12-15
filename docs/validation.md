@@ -40,7 +40,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/missing.log` and `usb/abort.log` | Refuse to rebind a disk without state or with an incorrect confirmation |
 | `usb/foreign.log` | Stop before repart when the installed disk has another board's identity |
 | `usb/rebind.log` and `usb/recovered.log` | Restore only the machine-specific partition UUID, compare GPTs and boot again |
-| `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
+| `live/untrusted/*.log` | Secure Boot off, missing TPM, invalid firmware UUID and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
 | `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
 | `reseal.log` and `retired-reseal.log` | Enroll a new TPM slot with a temporary recovery password and deny automatic unlock of the old disk |

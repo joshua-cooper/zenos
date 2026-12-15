@@ -141,8 +141,11 @@ available for ELF interpreters, libraries and scripts. Tmpfiles provides
 the compatibility paths under `/run/current-system` and `/run/booted-system`.
 
 [`systemd.machine_id=firmware`](https://www.freedesktop.org/software/systemd/man/262/machine-id.html)
-uses the firmware product UUID on this platform. PID 1 mounts the ID over
-an empty `/etc/machine-id`. Repart takes that same ID as its seed so the
+uses the firmware product UUID on this platform. Both initrds compare
+the ID with the SMBIOS UUID to catch a
+[fallback to a random ID](https://github.com/systemd/systemd/blob/v262.2/src/shared/machine-id-setup.c#L110-L132).
+PID 1 mounts the ID over an empty `/etc/machine-id`.
+Repart takes that same ID as its seed so the
 partition UUID for `/var` matches the
 [Discoverable Partitions Specification](https://uapi-group.org/specifications/specs/discoverable_partitions_specification/).
 Discovery skips a `/var` that belongs to a different machine. Treat the machine

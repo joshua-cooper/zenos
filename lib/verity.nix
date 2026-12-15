@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 let
   inherit (config.boot.initrd.systemd) package;
+  id128 = "${package}/bin/systemd-id128";
   keyctl = "${pkgs.keyutils}/bin/keyctl";
   openssl = "${pkgs.openssl}/bin/openssl";
 
@@ -11,6 +12,13 @@ let
     if ! ${package}/bin/systemd-analyze --quiet condition \
       ConditionSecurity=uefi-secureboot ConditionSecurity=measured-os; then
       echo "This image requires Secure Boot and a measured boot with TPM 2.0." > /dev/console
+      exit 1
+    fi
+    # PID 1 can fall back to a random ID. That would leave /var
+    # undiscoverable on the next boot.
+    if ! read -r uuid < /sys/class/dmi/id/product_uuid ||
+       [[ $(${id128} show -P "$uuid") != "$1" ]]; then
+      echo "This image requires a stable firmware UUID." > /dev/console
       exit 1
     fi
     trap 'echo "Image verification failed. Check the certificate and boot media." > /dev/console' ERR
@@ -57,6 +65,7 @@ in
     storePaths = [
       "${package}/lib/systemd/systemd-veritysetup"
       "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
+      id128
       keyctl
       verify
       openssl
@@ -68,7 +77,7 @@ in
       overrideStrategy = "asDropin";
       after = [ "systemd-modules-load.service" ];
       unitConfig.FailureAction = "poweroff-force";
-      serviceConfig.ExecStartPre = verify;
+      serviceConfig.ExecStartPre = "${verify} %m";
       # Mapping can succeed even if the filesystem header is unreadable.
       serviceConfig.ExecStartPost = "${pkgs.util-linux}/bin/blkid --probe --match-types erofs /dev/mapper/usr";
     };

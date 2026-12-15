@@ -62,6 +62,10 @@ mkdir live
     denied no-secure-boot "$requirement"
     cp ../vars.fd vars.fd
     VM_TPM=no denied no-tpm "$requirement"
+    mv uuid saved-uuid
+    echo 00000000-0000-0000-0000-000000000000 >uuid
+    denied no-uuid 'This image requires a stable firmware UUID.'
+    mv saved-uuid uuid
     python3 "$tests/tamper.py" zen_2
     denied bad-usr 'data block 0 is corrupted'
   )
