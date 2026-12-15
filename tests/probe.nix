@@ -58,6 +58,7 @@
           .tpm2_pubkey_pcrs == [11] and .tpm2_pubkey_ref == "initrd" and
           .tpm2_pcrlock and (."tpm2-blob" | length) == 2'
       grep -F "[integrity]" /sys/kernel/security/lockdown
+      grep -Fx 1 /proc/sys/kernel/kexec_load_disabled
       grep -Fx Y /sys/module/module/parameters/sig_enforce
       test "$(cat /sys/kernel/security/ipe/enforce)" = 1
       test "$(cat /sys/kernel/security/ipe/policies/image/active)" = 1

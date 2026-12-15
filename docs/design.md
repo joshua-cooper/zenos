@@ -71,6 +71,8 @@ inside a homed home, never loose in the pool.
    The UKI contains its own kernel, initrd, command line, OS metadata, PCR
    authorization and trust anchors. Kernel lockdown and signed modules
    are required. Nixpkgs rebuilds the kernel image with the module keys.
+   [Disabling kexec](https://docs.kernel.org/admin-guide/sysctl/kernel.html#kexec-load-disabled)
+   keeps kernel replacement on the firmware boot path.
 2. [Dissection](https://www.freedesktop.org/software/systemd/man/262/systemd-gpt-auto-generator.html)
    uses `mount.usr=dissect` with a temporary root (`root=tmpfs`). A signed image policy, label
    filter and `rd.usrhash` select the right release even with two complete
@@ -109,6 +111,11 @@ such as [`RestrictFileSystemAccess=exec`](https://www.freedesktop.org/software/s
 would also block Flatpak applications on writable storage, development
 containers and just-in-time compilation. A privileged administrator can
 turn off IPE enforcement.
+
+The kernel runs in integrity lockdown. In confidentiality mode the kernel
+blocks BPF helpers needed by [systemd-nsresourced](https://www.freedesktop.org/software/systemd/man/262/systemd-nsresourced.service.html)
+to restrict managed user namespaces. The smoke test asks for a real
+mapping because the daemon can start with that interface disabled.
 
 ## Contents of /usr
 

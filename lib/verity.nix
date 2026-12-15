@@ -28,6 +28,7 @@ in
     "systemd.machine_id=firmware"
     "module.sig_enforce=1"
     "lockdown=integrity"
+    "sysctl.kernel.kexec_load_disabled=1"
     "root=tmpfs"
     "mount.usr=dissect"
     "mount.usrflags=ro,nodev,nosuid"
