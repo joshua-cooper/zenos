@@ -22,8 +22,15 @@ let
     }
     // extra;
   };
-  ini = pkgs.formats.ini { };
+  ini = pkgs.formats.ini { listsAsDuplicateKeys = true; };
   swapSize = "${toString swapGiB}G";
+  swapKey = "/var/lib/cryptsetup-keys.d/swap.key";
+  seed = pkgs.writeShellScript "state-seed" ''
+    set -e
+    echo uninitialized > /run/repart/machine-id
+    umask 077
+    exec ${pkgs.openssl}/bin/openssl rand -out /run/repart/swap.key 64
+  '';
 in
 {
   # systemd 262 checks the reset flag on root but not on swap. Wait for
@@ -37,11 +44,11 @@ in
       '';
     })
   ];
-  # Open swap before the signed enter-initrd policy expires.
+  # Root protects the swap key so that one recovery key restores both.
   boot.initrd.luks.devices.swap = {
     device = "/dev/disk/by-designator/swap-luks";
+    keyFile = "/sysroot${swapKey}";
     crypttabExtraOpts = [
-      "tpm2-device=auto"
       "headless"
       "x-initrd.attach"
     ];
@@ -79,16 +86,17 @@ in
       "systemd-mute-console@.service"
     ];
     storePaths = [
+      seed
       "${package}/lib/systemd/systemd-veritysetup"
       "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       "${package}/bin/systemd-repart"
     ];
     extraBin.mkswap = "${pkgs.util-linux}/bin/mkswap";
-    contents."/etc/factory/machine-id".text = "uninitialized\n";
     contents."/etc/repart.d".source = pkgs.linkFarm "state.d" {
       "50-swap.conf" = ini.generate "swap.conf" (
         state "swap" "swap" {
-          Encrypt = "tpm2";
+          Encrypt = "key-file";
+          EncryptKDF = "minimal";
           SizeMinBytes = swapSize;
           SizeMaxBytes = swapSize;
         }
@@ -97,7 +105,10 @@ in
         state "root" "btrfs" {
           Encrypt = "tpm2";
           Weight = 1000;
-          CopyFiles = "/etc/factory/machine-id:/var/lib/nixos/machine-id";
+          CopyFiles = [
+            "/machine-id:/var/lib/nixos/machine-id"
+            "/swap.key:${swapKey}"
+          ];
           MakeDirectories = "/var/log/journal";
         }
       );
@@ -120,10 +131,15 @@ in
       ];
       before = [ "sysroot.mount" ];
       environment.TMPDIR = "/tmp";
+      # Only newly formatted volumes consume this seed. The private
+      # runtime directory disappears on switch-root.
+      serviceConfig.RuntimeDirectory = "repart";
+      serviceConfig.RuntimeDirectoryMode = "0700";
+      serviceConfig.ExecStartPre = seed;
       serviceConfig.ExecStart = [
         ""
         (builtins.concatStringsSep " " [
-          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/"
+          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/run/repart --key-file=/run/repart/swap.key"
           "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11 --tpm2-public-key-policyref=initrd"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])
