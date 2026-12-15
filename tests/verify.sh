@@ -15,6 +15,13 @@ echo >> damaged/SHA256SUMS
 reject keys/verity.crt 'CMS Verification failure'
 truncate -s 65537 damaged/SHA256SUMS
 reject keys/verity.crt 'Invalid or oversized release file'
+rm damaged/SHA256SUMS
+ln -s ../next/SHA256SUMS damaged/
+reject keys/verity.crt 'Invalid or oversized release file'
+rm damaged/SHA256SUMS
+mkfifo damaged/SHA256SUMS
+reject keys/verity.crt 'Invalid or oversized release file'
+rm damaged/SHA256SUMS
 cp next/SHA256SUMS damaged/
 truncate -s 0 damaged/*.usr-x86-64-verity-sig.*.raw
 reject keys/verity.crt 'FAILED'

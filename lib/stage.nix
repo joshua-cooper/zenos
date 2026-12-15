@@ -16,7 +16,7 @@ pkgs.writeShellApplication {
 
     fetch() {
       # Bound a response even if its origin ignores the signed manifest.
-      local max
+      local max size
       case "$1" in
         *.usr-x86-64.*.raw) max=$((${toString sizes.usr} * 1024**2)) ;;
         *.usr-x86-64-verity.*.raw) max=$((${toString sizes.verity} * 1024**2)) ;;
@@ -24,15 +24,18 @@ pkgs.writeShellApplication {
         *) max=65536 ;;
       esac
       if [[ $src == https://* ]]; then
-        curl --disable --fail --show-error --silent --location --proto '=https' \
+        curl --disable --globoff --fail --show-error --silent --location --proto '=https' \
           --max-filesize "$max" --connect-timeout 30 --speed-limit 1024 --speed-time 60 \
           --output "$1" -- "$src/$1"
       else
-        if [[ ! -f $src/$1 || -L $src/$1 ]] || (( $(stat -c %s -- "$src/$1") > max )); then
+        size=$(stat -c %s -- "$src/$1")
+        if [[ ! -f $src/$1 || -L $src/$1 ]] || (( size > max )); then
           echo "Invalid or oversized release file: $1" >&2
           exit 1
         fi
-        cp --reflink=auto -- "$src/$1" "$1"
+        # Bound the read even if a file grows or is replaced after stat.
+        dd if="$src/$1" of="$1" bs=1M count="''${size}B" \
+          iflag=fullblock,nofollow,nonblock status=none
       fi
     }
 
