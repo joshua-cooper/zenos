@@ -24,6 +24,27 @@ in
   };
   boot.initrd.systemd.contents."/etc/systemd/hostname-wordlist/1".source = worlds;
   environment.etc."systemd/hostname-wordlist/1".source = worlds;
+  # graphical.target only waits for the display manager. Let the greeter's
+  # GNOME Shell report readiness before accepting a new OS release.
+  systemd.services.gdm-ready = {
+    description = "Check the GNOME login screen";
+    after = [ "display-manager.service" ];
+    before = [ "systemd-boot-check-no-failures.service" ];
+    requiredBy = [ "boot-complete.target" ];
+    # Query the existing user manager. --machine would create a login
+    # session with every attempt, even on a machine without a display.
+    environment.XDG_RUNTIME_DIR = "/run/user/${toString config.users.users.gdm-greeter.uid}";
+    serviceConfig = {
+      Type = "oneshot";
+      User = "gdm-greeter";
+      TimeoutStartSec = "60s";
+    };
+    script = ''
+      until [[ -S $XDG_RUNTIME_DIR/bus ]] && systemctl --user --quiet is-active org.gnome.Shell@gdm.service; do
+        sleep 0.5
+      done
+    '';
+  };
   # Keep inactive OS partitions out of Files and the portal file chooser.
   services.udev.extraRules = ''
     ENV{ID_DISSECT_IMAGE}!="", ENV{ID_PART_ENTRY_NAME}=="_empty|${config.system.image.id}_*", ENV{UDISKS_IGNORE}="1"

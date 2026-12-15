@@ -233,11 +233,14 @@ After boot check the selected release, failed units and the commit.
 grep '^IMAGE_' /etc/os-release
 sudo bootctl list
 systemctl --failed
+sudo journalctl -b -u gdm-ready.service -u systemd-boot-check-no-failures.service
 sudo journalctl -b -u systemd-bless-boot.service -u image-commit.service
 ```
 
-The new entry starts with three tries. While it is counted, systemd
-checks for failed services and verifies all of `/usr` before accepting it.
+The new entry starts with three tries. The Framework profile waits up to
+one minute for GNOME Shell to start at the login screen. You do not need
+to sign in. Systemd checks for failed services and verifies all of `/usr`
+before accepting the entry.
 Allow time for a full read of the image. Failed starts consume tries on
 subsequent boots. An initrd error may require a manual restart. Once the
 attempts run out, systemd-boot can select the previous working version.

@@ -196,7 +196,10 @@ changing the policy.
    slot, including partial or exhausted transfers, installs the signature,
    tree and filesystem and publishes the UKI last. The new boot has three
    tries.
-3. After the system unit health check, each counted boot
+3. On the laptop, the [boot health check](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)
+   waits for GNOME Shell in the GDM greeter to report readiness. Reaching
+   `graphical.target` alone only confirms the display manager started.
+   After the system unit check, each counted boot
    [verifies the entire data area](https://man7.org/linux/man-pages/man8/veritysetup.8.html)
    against the root hash from its UKI. This covers blocks startup never
    reads. An encrypted marker records a pending commit before systemd
