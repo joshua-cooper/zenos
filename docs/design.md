@@ -13,7 +13,7 @@ with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 | --- | --- | --- |
 | [Nix build](../lib/payload.nix) | System closure, kernel, initrd | Compressed EROFS, dm-verity tree, root hash, unsigned boot pieces |
 | [Offline signing](../lib/sign.nix) | Payload and private keys | Joined signature, split partitions, signed UKI and boot manager, signed manifest |
-| [Assembly](../lib/assemble.sh) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
+| [Assembly](../lib/layout.nix) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
 | [Installation](../lib/install.nix) | Assembled image, unused disk | Partitions copied with room for machine state |
 | [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted root and swap, home pool, local identity |
 | [Update](../lib/updates.nix) | Verified newer release | Inactive slot and counted boot entry, then a TPM policy commit |

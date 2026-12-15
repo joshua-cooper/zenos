@@ -28,7 +28,15 @@ let
     inherit (machine) config;
   };
   sign = import ./sign.nix { inherit pkgs release payload; };
-  assemble = import ./assemble.nix { inherit pkgs release slotGiB; };
+  layout = import ./layout.nix { inherit pkgs release slotGiB; };
+  assemble = import ./assemble.nix {
+    inherit
+      pkgs
+      release
+      slotGiB
+      layout
+      ;
+  };
   install = import ./install.nix { inherit pkgs assemble swapGiB; };
 in
 pkgs.symlinkJoin {
