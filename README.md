@@ -78,8 +78,9 @@ packages.x86_64-linux.default = zenos.lib.mkImage {
 
 Use a short lowercase ID starting with a letter. Digits and hyphens are
 allowed. Increase the dotted numeric version for every release. The GPT
-label `ID_VERSION_verity_sig` has a 36-character limit. Pick `slotGiB` and
-`swapGiB` before installation and keep them stable across updates.
+label `ID_VERSION_verity_sig` has a 36-character limit. Keep `slotGiB` stable
+across updates. `swapGiB` sets the default. The installer accepts an optional
+size in GiB for a particular disk.
 
 The result is a derivation with `sign`, `assemble`, `install`, `payload` and
 `machine` attributes. The latter is the evaluated NixOS system. Copying

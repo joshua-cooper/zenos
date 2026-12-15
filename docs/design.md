@@ -40,8 +40,11 @@ the tree. A release that exceeds its slot fails to build. Increasing these
 sizes on an existing installation requires planning a migration.
 
 Only swap, root and home have initrd repart definitions. Repart runs on
-boot, including for reset. Random seed material is consumed only when
-formatting new state. The outer `/home` is deliberately unencrypted and
+boot, including for reset. The installer can put a decimal GiB count in
+`loader/swap-gib` on the ESP. This untrusted hint can only size a new
+partition. Existing swap takes precedence. The hint survives factory reset.
+Random seed material is consumed only when formatting new state.
+The outer `/home` is deliberately unencrypted and
 mounted `nodev,nosuid,noexec`. Home image names, sizes and allocation remain
 visible. Each active user gets a separate executable mount. Protect data
 inside a homed home, never loose in the pool.

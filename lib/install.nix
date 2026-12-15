@@ -13,8 +13,8 @@ pkgs.writeShellApplication {
     util-linux
   ];
   text = ''
-    if (( EUID || $# != 3 )); then
-      echo "Run as root: install-image CERT RELEASE WHOLE-DISK" >&2
+    if (( EUID || $# < 3 || $# > 4 )); then
+      echo "Run as root: install-image CERT RELEASE WHOLE-DISK [SWAP-GIB]" >&2
       exit 1
     fi
     disk=$(realpath -e -- "$3")
@@ -34,10 +34,11 @@ pkgs.writeShellApplication {
     check_disk
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
-    assemble "$1" "$2" "$work/os.raw"
+    assemble "$1" "$2" "$work/os.raw" "''${@:4}"
 
     # Leave room for the signed initrd's swap, root and home minima.
-    minimum=$(( $(stat -c %s "$work/os.raw") + ${toString (swapGiB + 2)} * 1024**3 ))
+    swap=''${4-${toString swapGiB}}
+    minimum=$(( $(stat -c %s "$work/os.raw") + (swap + 2) * 1024**3 ))
     if (( $(blockdev --getsize64 "$disk") < minimum )); then
       echo "Disk too small. Need at least $minimum bytes" >&2
       exit 1

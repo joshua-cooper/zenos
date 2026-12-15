@@ -42,7 +42,7 @@ access. Never enroll a VM test key in real firmware.
 ## Build and sign
 
 Set a new, increasing version in [flake.nix](../flake.nix) for each release.
-Keep the image ID, slot sizes, swap size and `system.stateVersion` stable.
+Keep the image ID, slot sizes and `system.stateVersion` stable.
 Record the Git revision and the signer store path. Do this in a clean tree.
 
 ```sh
@@ -134,6 +134,12 @@ The installer leaves free space for the first verified boot to provision.
 It installs the removable-media boot path `EFI/BOOT/BOOTX64.EFI`. Choose
 the new disk in the UEFI boot menu. Some firmware needs an explicit boot
 entry for `EFI/systemd/systemd-bootx64.efi`.
+
+The Framework default is 128 GiB of swap. Append a fourth positional
+argument to `install-image` or `assemble` to set a different whole number of
+GiB for this disk. For example, append `32` for 32 GiB. The initrd sizes
+the new encrypted partition on first boot. Changing the provisioning hint
+later cannot resize an existing partition.
 
 To produce a **file only**, use the matching assembler with a new filename.
 
