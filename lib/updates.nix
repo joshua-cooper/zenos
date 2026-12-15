@@ -26,8 +26,9 @@ let
       Path = "auto";
       MatchPartitionType = type;
       MatchPattern = "${id}_@v${suffix}";
-      PartitionFlags = 0;
-      ReadOnly = true;
+      # Set GPT bit 60 directly. In systemd 262 the temporary pending
+      # partition type does not recognize the ReadOnly= shorthand.
+      PartitionFlags = "0x1000000000000000";
     };
   entries = {
     "10-signature" = partition "usr-x86-64-verity-sig" "_verity_sig";
