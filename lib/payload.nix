@@ -38,6 +38,7 @@ pkgs.runCommand "${release}-payload"
     ];
   }
   ''
+    set -o pipefail
     mkdir -p tree/lib tree/share "$out/repart.d"
     cp -L ${toplevel}/etc/os-release tree/lib/
     ln -s ${config.systemd.package}/lib/nvpcr tree/lib/nvpcr
@@ -67,6 +68,6 @@ pkgs.runCommand "${release}-payload"
     cp ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi "$out/boot.efi"
     cp tree/lib/os-release "$out/os-release"
     echo ${UKI.Uname} > "$out/uname"
-    printf '%s rd.usrhash=%s rd.systemd.verity_usr_options=tpm2-measure-nvpcr=yes' \
+    printf '%s rd.usrhash=%s' \
       ${pkgs.lib.escapeShellArg UKI.Cmdline} "$(<"$out/usrhash")" > "$out/cmdline"
   ''

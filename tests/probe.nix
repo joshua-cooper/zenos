@@ -11,6 +11,7 @@
     path = with pkgs; [
       util-linux
       cryptsetup
+      keyutils
       diffutils
       jq
       sbsigntool
@@ -56,7 +57,11 @@
           .tpm2_pcrlock and (."tpm2-blob" | length) == 2'
       grep -F "[integrity]" /sys/kernel/security/lockdown
       grep -Fx Y /sys/module/module/parameters/sig_enforce
-      veritysetup status usr
+      veritysetup status usr | grep -F 'verified (with signature)'
+      grep -Fx Y /sys/module/dm_verity/parameters/require_signatures
+      keyctl list %:.dm-verity | grep -F 'asymmetric:'
+      probe=$(keyctl add user probe sealed @s)
+      if keyctl link "$probe" %:.dm-verity; then exit 1; fi
       cryptsetup status root
       cryptsetup status swap
       key=/var/lib/cryptsetup-keys.d/swap.key

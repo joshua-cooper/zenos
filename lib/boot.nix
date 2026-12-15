@@ -79,10 +79,7 @@ in
     "btrfs"
     "erofs"
   ];
-  boot.initrd.availableKernelModules = [
-    "dm_verity"
-    "dm_crypt"
-  ];
+  boot.initrd.availableKernelModules = [ "dm_crypt" ];
   boot.kernelParams = [
     "systemd.machine_id=firmware"
     "module.sig_enforce=1"
