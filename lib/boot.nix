@@ -19,6 +19,7 @@ in
 {
   imports = [
     ./init.nix
+    ./dbus.nix
     ./verity.nix
     (import ./updates.nix { inherit id slotGiB; })
     (import ./state.nix { inherit id swapGiB; })
@@ -33,6 +34,12 @@ in
   networking.hostName = lib.mkDefault "";
   services.resolved.enable = lib.mkDefault true;
   documentation.nixos.enable = false;
+  environment.profiles = lib.mkForce [ "/usr" ];
+  environment.variables.NIXPKGS_CONFIG = lib.mkForce null;
+  environment.sessionVariables.XDG_DATA_DIRS = lib.optionals config.services.flatpak.enable [
+    "$HOME/.local/share/flatpak/exports/share"
+    "/var/lib/flatpak/exports/share"
+  ];
   environment.binsh = lib.mkForce null;
   environment.usrbinenv = null;
   boot.loader.grub.enable = false;

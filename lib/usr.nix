@@ -10,7 +10,7 @@ let
   paths = {
     bin = "${config.system.path}/bin";
     sbin = "${config.system.path}/sbin";
-    share = "${config.system.path}/share";
+    share = "${config.system.build.dbusShare or config.system.path}/share";
     lib = "${config.system.path}/lib";
     "lib/modules" = "${config.system.modulesTree}/lib/modules";
     "lib/firmware" = "${config.hardware.firmware}/lib/firmware";
