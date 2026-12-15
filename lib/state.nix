@@ -28,9 +28,26 @@ let
   };
   ini = pkgs.formats.ini { listsAsDuplicateKeys = true; };
   swapSize = "${toString swapGiB}G";
+  swapDevice = "/dev/disk/by-designator/swap-luks";
   swapKey = "/var/lib/cryptsetup-keys.d/swap.key";
   seed = pkgs.writeShellScript "state-seed" ''
-    set -e
+    set -euo pipefail
+    # Preserve the existing geometry. During provisioning accept only a
+    # decimal size from the ESP, never a configuration or command line.
+    size=
+    if [[ -b ${swapDevice} ]]; then
+      size=$(${pkgs.util-linux}/bin/blockdev --getsize64 ${swapDevice})
+    elif [[ -f /efi/loader/swap-gib ]]; then
+      if ! IFS= read -r -n 6 size < /efi/loader/swap-gib || ! [[ $size =~ ^[1-9][0-9]{0,4}$ ]]; then
+        echo "Invalid swap size in /efi/loader/swap-gib" >&2
+        exit 1
+      fi
+      size+=G
+    fi
+    if [[ $size ]]; then
+      printf '[Partition]\nSizeMinBytes=%s\nSizeMaxBytes=%s\n' "$size" "$size" \
+        > /run/repart.d/50-swap.conf.d/size.conf
+    fi
     echo uninitialized > /run/repart/machine-id
     umask 077
     : > /run/repart/pwd.lock
@@ -39,6 +56,11 @@ let
 in
 {
   imports = [ (import ./policy.nix { inherit tpmOptions; }) ];
+  boot.initrd.availableKernelModules = [
+    "vfat"
+    "nls_cp437"
+    "nls_iso8859_1"
+  ];
   # systemd 262 checks the reset flag on root but not on swap. Wait for
   # systemd-factory-reset-complete to retrigger the replacement device.
   boot.initrd.services.udev.packages = [
@@ -52,7 +74,7 @@ in
   ];
   # Root protects the swap key so that one recovery key restores both.
   boot.initrd.luks.devices.swap = {
-    device = "/dev/disk/by-designator/swap-luks";
+    device = swapDevice;
     keyFile = "/sysroot${swapKey}";
     crypttabExtraOpts = [
       "headless"
@@ -60,6 +82,20 @@ in
     ];
   };
   boot.initrd.systemd = {
+    mounts = [
+      {
+        what = "/dev/disk/by-designator/esp";
+        where = "/efi";
+        type = "vfat";
+        options = "nodev,nosuid,noexec,nosymfollow,umask=0077";
+        requires = [ "sysusr-usr.mount" ];
+        after = [ "sysusr-usr.mount" ];
+        unitConfig = {
+          DefaultDependencies = false;
+          StopWhenUnneeded = true;
+        };
+      }
+    ];
     services."systemd-cryptsetup@root" = unlock;
     services."systemd-cryptsetup@swap" = unlock;
     services.systemd-factory-reset-complete = {
@@ -90,6 +126,7 @@ in
     ];
     storePaths = [
       seed
+      "${pkgs.util-linux}/bin/blockdev"
       "${package}/lib/systemd/systemd-veritysetup"
       "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       "${package}/bin/systemd-repart"
@@ -132,9 +169,9 @@ in
         "measured-os"
       ];
       requiredBy = [ "initrd.target" ];
-      requires = [ "sysusr-usr.mount" ];
+      requires = [ "efi.mount" ];
       after = [
-        "sysusr-usr.mount"
+        "efi.mount"
         "systemd-pcrphase-initrd.service"
         "systemd-pcrosseparator.service"
       ];
@@ -142,13 +179,17 @@ in
       environment.TMPDIR = "/tmp";
       # Only newly formatted volumes consume this seed. The private
       # runtime directory disappears on switch-root.
-      serviceConfig.RuntimeDirectory = "repart";
+      serviceConfig.RuntimeDirectory = [
+        "repart"
+        "repart.d/50-swap.conf.d"
+      ];
       serviceConfig.RuntimeDirectoryMode = "0700";
       serviceConfig.ExecStartPre = seed;
       serviceConfig.ExecStart = [
         ""
         (builtins.concatStringsSep " " [
-          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --copy-source=/run/repart --key-file=/run/repart/swap.key"
+          "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d --definitions=/run/repart.d"
+          "--copy-source=/run/repart --key-file=/run/repart/swap.key"
           tpmOptions
           "--tpm2-pcrlock=/run/systemd/pcrlock.json"
           "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"

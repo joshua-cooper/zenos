@@ -33,24 +33,16 @@ let
   '';
   prepare = pkgs.writeShellScript "prepare-image-policy" ''
     set -euo pipefail
-    esp=/run/image-esp
-    ${package.util-linux}/bin/mount -t vfat -o nodev,noexec,nosuid,umask=0077 \
-      /dev/disk/by-designator/esp "$esp"
-    if ! test -s "$esp/loader/pcrlock.json"; then
+    if ! test -s /efi/loader/pcrlock.json; then
       # Never regenerate a policy just because a running release lost access.
       if test -b /dev/disk/by-designator/root-luks; then exit 0; fi
-      uki=$(${package}/bin/bootctl --esp-path="$esp" --print-stub-path)
-      ${makePolicy} "$esp/loader/pcrlock.json" "$uki"
+      uki=$(${package}/bin/bootctl --esp-path=/efi --print-stub-path)
+      ${makePolicy} /efi/loader/pcrlock.json "$uki"
     fi
-    ${pkgs.coreutils}/bin/cp "$esp/loader/pcrlock.json" /run/systemd/pcrlock.json
+    ${pkgs.coreutils}/bin/cp /efi/loader/pcrlock.json /run/systemd/pcrlock.json
   '';
 in
 {
-  boot.initrd.availableKernelModules = [
-    "vfat"
-    "nls_cp437"
-    "nls_iso8859_1"
-  ];
   boot.initrd.systemd = {
     tpm2 = {
       enable = true;
@@ -73,9 +65,9 @@ in
     services.image-policy = {
       description = "Prepare TPM release policy";
       unitConfig.DefaultDependencies = false;
-      requires = [ "sysusr-usr.mount" ];
+      requires = [ "efi.mount" ];
       after = [
-        "sysusr-usr.mount"
+        "efi.mount"
         "systemd-pcrosseparator.service"
         "systemd-pcrphase-initrd.service"
         "systemd-tpm2-setup-early.service"
@@ -84,8 +76,6 @@ in
       before = [ "systemd-repart.service" ];
       serviceConfig = {
         Type = "oneshot";
-        RuntimeDirectory = "image-esp";
-        PrivateMounts = true;
         ExecStart = prepare;
       };
     };
