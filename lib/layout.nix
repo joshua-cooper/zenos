@@ -63,6 +63,8 @@ let
     );
 in
 {
+  # ESP and two data/hash slots, plus 4 MiB for both signatures and GPT.
+  systemBytes = (1024 + 2 * slotGiB * (1024 + 16) + 4) * 1024 * 1024;
   disk = layout { };
   usb = layout { compact = true; };
   target = layout { fromUSB = true; };

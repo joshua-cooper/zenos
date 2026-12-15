@@ -3,6 +3,7 @@
   config,
   release,
   slotGiB,
+  installer,
 }:
 let
   inherit (config.boot.uki.settings) UKI;
@@ -59,11 +60,14 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
 
       cp ${UKI.Linux} "$out/linux"
       cp ${UKI.Initrd} "$out/initrd"
+      cp ${installer.initrd} "$out/installer-initrd"
       cp ${UKI.Stub} "$out/stub.efi"
       cp ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi "$out/boot.efi"
       cp ${config.environment.etc."os-release".source} "$out/os-release"
       echo ${UKI.Uname} > "$out/uname"
       printf '%s rd.usrhash=%s' \
         ${pkgs.lib.escapeShellArg UKI.Cmdline} "$(<"$out/usrhash")" > "$out/cmdline"
+      printf '%s rd.usrhash=%s' \
+        ${pkgs.lib.escapeShellArg installer.cmdline} "$(<"$out/usrhash")" > "$out/installer-cmdline"
     ''
 )

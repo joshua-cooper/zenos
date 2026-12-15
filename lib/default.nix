@@ -23,7 +23,12 @@ let
   };
   inherit (machine) pkgs;
   release = "${id}_${version}";
+  installer = import ./installer.nix {
+    inherit nixpkgs machine release;
+    inherit layout swapGiB;
+  };
   payload = import ./payload.nix {
+    inherit installer;
     inherit pkgs release slotGiB;
     inherit (machine) config;
   };

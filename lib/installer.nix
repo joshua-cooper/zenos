@@ -1,0 +1,109 @@
+{
+  nixpkgs,
+  machine,
+  release,
+  layout,
+  swapGiB,
+}:
+let
+  host = machine.config;
+  inherit (machine) pkgs;
+  inherit (pkgs) lib;
+  install = pkgs.writeShellApplication {
+    name = "install-from-usb";
+    runtimeEnv = {
+      inherit release;
+      defaultSwap = swapGiB;
+      systemBytes = layout.systemBytes;
+    };
+    text = builtins.readFile ./target.sh + builtins.readFile ./install-usb.sh;
+  };
+  # A distinct initrd can install the signed system but cannot unlock
+  # existing state. It receives no PCR 11 authorization.
+  installer = { config, ... }: {
+    imports = [ ./verity.nix ];
+    nixpkgs.pkgs = pkgs;
+    system.stateVersion = host.system.stateVersion;
+    boot = {
+      inherit (host.boot) kernelPackages extraModulePackages;
+      loader.grub.enable = false;
+      kernelParams = [
+        "rd.systemd.unit=image-install.service"
+        "rd.systemd.show_status=no"
+        "module.sig_enforce=1"
+        "lockdown=integrity"
+        "root=dissect"
+        "mount.usr=dissect"
+        "mount.usrflags=ro,nodev,nosuid"
+        "systemd.image_policy=esp=unprotected:usr=signed:=ignore"
+        "systemd.image_filter=usr=${release}:usr-verity=${release}_verity:usr-verity-sig=${release}_verity_sig"
+      ]
+      ++ lib.filter (lib.hasPrefix "console=") host.boot.kernelParams;
+
+      initrd = {
+        supportedFilesystems = [ "erofs" ];
+        availableKernelModules = host.boot.initrd.availableKernelModules ++ [
+          "loop"
+          "usb_storage"
+          "uas"
+          "xhci_pci"
+          "usbhid"
+          "sd_mod"
+          "nvme"
+          "ahci"
+        ];
+        systemd = {
+          root = null;
+          emergencyAccess = false;
+          tpm2.enable = true;
+          contents."/etc/install.d".source = layout.target;
+          initrdBin = with pkgs; [
+            coreutils
+            util-linux
+            dosfstools
+            jq
+          ];
+          extraBin = {
+            veritysetup = "${pkgs.cryptsetup}/bin/veritysetup";
+            systemd-repart = "${config.boot.initrd.systemd.package}/bin/systemd-repart";
+          };
+          storePaths = [ (lib.getExe install) ];
+          services.image-install = {
+            description = "Install ${release} from signed media";
+            requires = [
+              "sysusr-usr.mount"
+              "sysinit.target"
+            ];
+            after = [
+              "sysusr-usr.mount"
+              "sysinit.target"
+            ];
+            unitConfig = {
+              DefaultDependencies = false;
+              AssertSecurity = [
+                "uefi-secureboot"
+                "measured-os"
+              ];
+              SuccessAction = "poweroff-force";
+              FailureAction = "poweroff-force";
+            };
+            serviceConfig = {
+              Type = "oneshot";
+              StandardInput = "tty-force";
+              StandardOutput = "tty";
+              StandardError = "tty";
+              BindReadOnlyPaths = "/sysusr/usr:/usr";
+              ExecStart = lib.getExe install;
+            };
+            environment.TMPDIR = "/tmp";
+          };
+        };
+      };
+    };
+  };
+  inherit (nixpkgs.lib.nixosSystem { modules = [ installer ]; }) config;
+in
+lib.asserts.checkAssertWarn config.assertions config.warnings {
+  initrd = "${config.system.build.initialRamdisk}/${config.system.boot.loader.initrdFile}";
+  cmdline = toString config.boot.kernelParams;
+}
