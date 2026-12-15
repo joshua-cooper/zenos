@@ -133,10 +133,13 @@ phases, machine identity, `/var` filesystem identity, hardware, verity, unlock
 and logins. Later measurements can aid inspection and attestation. They
 cannot gate an unlock that already happened.
 
-The ESP carries `loader/pcrlock.json` outside the stub's credential directory
-so updates do not change PCR 12. The TPM's NV policy is authoritative for
-unlock. Keep the independent recovery method safe in case the metadata,
-TPM or firmware changes.
+The initrd creates a new policy when it provisions state. Repart saves
+the original in encrypted `/var/lib/systemd/pcrlock.json`. The ESP carries
+a copy at `loader/pcrlock.json` for use before unlock. This keeps it out
+of the stub's credential directory so updates do not change PCR 12. The
+policy digest in the TPM's nonvolatile memory (NV) controls unlock.
+Updates compare the ESP and runtime copies with the original before
+changing the policy.
 
 1. [image-update](../lib/update.sh) stages only files from the signed
    manifest, checks their digests, the image ID, version, PCR key and EFI
@@ -150,6 +153,19 @@ TPM or firmware changes.
    An encrypted marker keeps track of a pending commit across a restart.
    After blessing, `image-commit.service` narrows the TPM policy to the
    booted UKI and updates the boot manager from its authenticated copy.
+
+Replacing a TPM slot in a LUKS header leaves older copies of the header
+usable with their original TPM policy. On the same TPM, `image-reseal`
+retires the previous NV index after enrolling its replacement. It uses
+the saved policy in encrypted state to identify the index. A different
+storage root key indicates a different TPM or a TPM clear. In that case
+the previous TPM and any matching backups need separate protection.
+
+The running system's [factory reset](https://systemd.io/FACTORY_RESET/)
+retires the installation's policy when the reset request is pending and
+the system is about to reboot. Clearing the whole TPM is disabled so
+other software can retain its keys. A reset triggered outside the running
+system bypasses this retirement step.
 
 ## Boundaries and next steps
 

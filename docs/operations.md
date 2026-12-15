@@ -246,8 +246,9 @@ sudo systemd-cryptenroll /dev/disk/by-designator/var-luks
 
 Supply the disk recovery secret when asked by cryptenroll. Check for both
 a TPM slot and a recovery slot. Reboot and verify automatic unlock. Resealing
-replaces TPM slots. It cannot recover a missing disk key or a lost home
-password. Keep backups even with a recovery method.
+replaces TPM slots and retires the old policy on the same TPM. Protect a
+replaced TPM and old disk backups together. Resealing cannot recover a
+missing disk key or a lost home password.
 
 ### Recover after a motherboard replacement
 
@@ -272,16 +273,19 @@ is specific to the old machine. A TPM replacement alone needs only the
 ## Factory reset
 
 **This destroys local state, including user homes, installed apps, containers
-and disk recovery slots.** Back up first. From the running trusted OS, request
-a [factory reset](https://www.freedesktop.org/software/systemd/man/262/systemd-factory-reset.html)
-and reboot.
+and disk recovery slots.** Back up first. Resolve any TPM recovery or pending
+update before starting. From the running trusted OS, start the
+[factory reset](https://www.freedesktop.org/software/systemd/man/262/systemd-factory-reset.html).
+This command requests the reset, retires the local TPM policy and **reboots
+immediately**.
 
 ```sh
-sudo systemctl start systemd-factory-reset-request.service
-systemctl reboot
+sudo systemctl start factory-reset.target
 ```
 
-The next boot reprovisions state. Enroll a new recovery method and create a
-new administrator. This leaves the OS slots, ESP and firmware trust in place.
-It does not securely erase the device or repair a compromised ESP. The
-machine ID and default hostname remain tied to firmware.
+If reboot fails, the EFI request can still be pending. Treat the next
+boot as destructive. Once the reset completes, enroll a new recovery
+method and create a new administrator. The OS slots, ESP, firmware trust
+and unrelated TPM keys stay in place. This procedure does not securely
+erase the device or repair a compromised ESP. The machine ID and default
+hostname remain tied to firmware.
