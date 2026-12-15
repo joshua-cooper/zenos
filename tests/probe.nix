@@ -21,6 +21,8 @@
       bootctl status --no-pager
       systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
+      grep -F "[integrity]" /sys/kernel/security/lockdown
+      grep -Fx Y /sys/module/module/parameters/sig_enforce
       veritysetup status usr
       cryptsetup status root
       cryptsetup status swap

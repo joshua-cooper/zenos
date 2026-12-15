@@ -3,7 +3,13 @@
   version,
   swapGiB,
 }:
-{ pkgs, ... }:
+{ config, pkgs, ... }:
+let
+  # Nixpkgs signs modules with deterministic per-module certificates.
+  kernelImage = config.boot.kernelPackages.rebuildImage {
+    inherit (config.system) modulesTree;
+  };
+in
 {
   imports = [
     ./verity.nix
@@ -31,6 +37,7 @@
     ];
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  boot.uki.settings.UKI.Linux = "${kernelImage}/${config.system.boot.loader.kernelFile}";
   boot.initrd.supportedFilesystems = [
     "btrfs"
     "erofs"
@@ -41,6 +48,8 @@
     "tpm_crb"
   ];
   boot.kernelParams = [
+    "module.sig_enforce=1"
+    "lockdown=integrity"
     "root=dissect"
     "mount.usr=dissect"
     "rw"
