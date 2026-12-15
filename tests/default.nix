@@ -31,6 +31,8 @@ in
       python3
       python3Packages.virt-firmware
       util-linux
+      jq
+      mtools
       qemu_kvm
       swtpm
       gnugrep

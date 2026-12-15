@@ -34,6 +34,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target and an incorrect confirmation, then install on a whole virtual disk |
 | `first.log` and `install.log` | Provision, unlock, verify mounts and TPM policy, retain state and stage B |
+| `retry.log` | Replace a partially acquired UKI and check GPT read-only flags on both slots |
 | `broken-*.log` and `fallback.log` | Reject altered CMS signatures three times and fall back to A |
 | `repair.log`, `after.log` and `commit.log` | Restage B, bless it and retry a deliberately deferred policy commit |
 | `replay.log` | Reject automatic unlock with the entire pre-update disk and the current TPM |

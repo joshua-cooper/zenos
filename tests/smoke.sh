@@ -27,6 +27,13 @@ denied() {
   flock -w 10 vm.lock sfdisk --json disk.raw | cmp original -
 }
 
+check_slots() {
+  sfdisk --json disk.raw | jq -e '
+    [.partitiontable.partitions[] | select(.name | startswith("zen_"))] |
+    length == 6 and all(.[]; .attrs == "GUID:60")
+  ' >/dev/null
+}
+
 # A separate installer VM writes the test disk through a block device.
 mkfs.ext4 -q -F disk.raw 16G
 mkdir live
@@ -63,6 +70,14 @@ cp --reflink=auto disk.raw old.raw
 media=if=virtio,format=raw,file=update.raw,readonly=on
 boot disk.raw -drive "$media" >install.log 2>&1
 grep -F ']: PASS 1 again' install.log
+check_slots
+
+# Reproduce the temporary EFI filename left by an interrupted acquisition.
+offset=$(sfdisk --json disk.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
+mren -i "disk.raw@@$offset" ::/EFI/Linux/zen_2+3-0.efi ::/EFI/Linux/.sysupdate.partial.zen_2+3-0.efi
+boot disk.raw -drive "$media" >retry.log 2>&1
+grep -F ']: PASS 1 again' retry.log
+check_slots
 
 # Exhaust the new entry's boot attempts before blessing it.
 python3 "$tests/tamper.py" zen_2_verity_sig
@@ -92,6 +107,7 @@ if grep -Fq ']: PASS' replay.log; then exit 1; fi
 # Reuse slot A, then offer the previous (correctly signed) release.
 boot disk.raw -drive if=virtio,format=raw,file=reuse.raw,readonly=on >reuse.log 2>&1
 grep -F ']: PASS 2 again' reuse.log
+check_slots
 boot disk.raw -drive "$media" >request.log 2>&1
 grep -F ']: PASS 3 again' request.log
 grep -F ']: PASS container' request.log
