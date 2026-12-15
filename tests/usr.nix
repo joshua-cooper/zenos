@@ -7,11 +7,16 @@ let
     ln -s "$out/program" "$out/bin/demo"
     ln -s demo "$out/bin/alias"
     echo value > "$out/config"
+    mkdir -p "$out/units/example.target.wants"
+    ln -s "$out/config" "$out/units/example.service"
+    ln -s ../example.service "$out/units/example.target.wants/example.service"
+    ln -s /dev/null "$out/units/masked.service"
   '';
   layout = pkgs.writeText "usr.json" (
     builtins.toJSON {
       bin.source = "${package}/bin";
       "etc/default".source = "${package}/config";
+      "etc/systemd/system".source = "${package}/units";
       "etc/restricted" = {
         source = "${package}/config";
         mode = "0440";
@@ -59,6 +64,10 @@ pkgs.runCommand "check-usr"
     test "$(stat -c %a usr/etc/restricted)" = 440
     cmp usr/etc/restricted usr/etc/default
     test "$(readlink usr/etc/state)" = /var/lib/state
+    units=usr/etc/systemd/system
+    test "$units/example.service" -ef usr${package}/config
+    test "$(readlink "$units/example.target.wants/example.service")" = ../example.service
+    test "$(readlink "$units/masked.service")" = /dev/null
 
     # Changing the executable bit must still change the image.
     chmod u+x tree/a
