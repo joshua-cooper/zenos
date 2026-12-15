@@ -49,8 +49,11 @@ pkgs.writeShellApplication {
       echo "Use --usb with a new directory or an existing USB test VM" >&2
       exit 1
     fi
+    # Match the Framework's s2idle. The standard VGA device retains its
+    # framebuffer on resume. Keep guest audio isolated from the host.
     exec bash ${./boot.sh} ${firmware}/OVMF_CODE.fd \
-      -m 8192 -smp 4 -device intel-iommu -vga virtio -display "''${QEMU_DISPLAY:-gtk}" \
+      -m 8192 -smp 4 -device intel-iommu -vga std -display "''${QEMU_DISPLAY:-gtk}" \
+      -global ICH9-LPC.disable_s3=1 -audiodev none,id=audio -device intel-hda -device hda-duplex,audiodev=audio \
       -device qemu-xhci -device virtio-tablet-pci -nic user,model=virtio-net-pci \
       -drive if=none,format=raw,file=disk.raw,id=root -device pcie-root-port,id=nvmeport \
       -device nvme,bus=nvmeport,drive=root,serial=ZenVM,bootindex=2 \

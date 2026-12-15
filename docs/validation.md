@@ -69,9 +69,10 @@ files in `/usr`, and that activation and switching scripts are absent.
 nix run .#vm -- "$HOME/zenos-vm"
 ```
 
-The desktop VM uses NVMe, an emulated Intel IOMMU, 8 GiB RAM, a 200 GiB
-sparse disk, virtual graphics and user-mode networking. Close it by shutting
-down the guest. A second run reuses the existing disk even if the flake has
+The desktop VM uses NVMe, an Intel IOMMU, 8 GiB RAM, a 200 GiB sparse disk,
+standard VGA and user-mode networking. The guest has emulated Intel HD
+Audio with no connection to host audio devices. Close it by shutting down
+the guest. A second run reuses the existing disk even if the flake has
 changed. Use a new directory for a fresh build.
 
 To test the actual installer and board recovery, start with a new directory
@@ -93,8 +94,11 @@ is 200 GiB. The file is sparse. Actual writes still use host storage.
 2. Open Files and Software. Install a Flatpak, start it and exercise a file
    chooser. Add an IBus input source and enter non-Latin text. Check the
    [container recipes](desktop.md).
-3. Create a file in the home, change the time zone and reboot. Check automatic
-   unlock, login, hostname and the persisted settings.
+3. Create a file in the home and change the time zone. Run `systemctl suspend`
+   inside the VM, wake it with Enter and unlock the screen. Confirm both
+   entry into `s2idle` and exit in `sudo journalctl -b -k -g 'PM: suspend'`.
+   Reboot and check automatic unlock, login, hostname and the persisted
+   settings.
 4. In a disposable VM with a known recovery method, shut down completely.
    Move the VM's `tpm` directory aside and create an empty `tpm` directory
    in its place. Keep the disk, UUID and firmware variables. Follow the
