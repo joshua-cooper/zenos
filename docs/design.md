@@ -1,0 +1,136 @@
+# How the image boots and updates
+
+The design follows [Fitting Everything Together](https://0pointer.net/blog/fitting-everything-together.html),
+[ParticleOS](https://github.com/systemd/particleos/tree/8d0da8c632b9b7894fb3f83f7983bc047b8dcccf)
+and [GNOME OS](https://gitlab.gnome.org/GNOME/gnome-build-meta/-/tree/fae3e8fcaa139b3aeea77a3a60a3d82258af041c).
+It uses [systemd 262.2](https://github.com/systemd/systemd/releases/tag/v262.2)
+and Linux 7.3.8 from the pinned Nixpkgs. The supported profile is UEFI x86-64
+with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
+
+## What gets written when
+
+| Phase | Inputs | Output |
+| --- | --- | --- |
+| [Nix build](../lib/payload.nix) | System closure, kernel, initrd | Compressed EROFS, dm-verity tree, root hash, unsigned boot pieces |
+| [Offline signing](../lib/sign.nix) | Payload and private keys | Joined signature, split partitions, signed UKI and boot manager, signed manifest |
+| [Assembly](../lib/assemble.sh) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
+| [Installation](../lib/install.nix) | Assembled image, unused disk | Partitions copied with room for machine state |
+| [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted root and swap, home pool, local identity |
+| [Update](../lib/updates.nix) | Verified newer release | Inactive slot and counted boot entry, then a TPM policy commit |
+
+Build-time repart has just one data/hash/signature group. It defers the
+signature until `systemd-repart --join-signature` can run offline. The kernel
+command line is constructed with the actual root hash before the UKI is
+signed. The Nix build never receives the private keys. Machine-specific
+randomness is generated during assembly or provisioning.
+
+### Laptop layout
+
+| Partition | Allocation | Contents |
+| --- | --- | --- |
+| ESP | 1 GiB | FAT, systemd-boot, UKIs and PCR policy metadata |
+| A and B, each | 12 GiB + 192 MiB + 16 KiB | EROFS `/usr`, verity tree, CMS signature |
+| Swap | 128 GiB including LUKS metadata | Key stored only on encrypted root after provisioning |
+| Root | Weight 1, minimum 1 GiB | LUKS2 with Btrfs, persistent `/var` including system Flatpaks and machines |
+| Home pool | Weight 2, minimum 1 GiB | Btrfs holding individually LUKS-encrypted homed images |
+
+The two weights apply to remaining capacity at provisioning. A larger
+`slotGiB` reserves more space in both slots, including 16 MiB per GiB for
+the tree. A release that exceeds its slot fails to build. Increasing these
+sizes on an existing installation requires planning a migration.
+
+Only swap, root and home have initrd repart definitions. Repart runs on
+boot, including for reset. Random seed material is consumed only when
+formatting new state. The outer `/home` is deliberately unencrypted and
+mounted `nodev,nosuid,noexec`. Home image names, sizes and allocation remain
+visible. Each active user gets a separate executable mount. Protect data
+inside a homed home, never loose in the pool.
+
+## Boot trust
+
+1. Firmware verifies systemd-boot and the UKI with the enrolled db key.
+   The UKI contains its own kernel, initrd, command line, OS metadata, PCR
+   authorization and trust anchors. Kernel lockdown and signed modules
+   are required. Nixpkgs rebuilds the kernel image with the module keys.
+2. [Dissection](https://www.freedesktop.org/software/systemd/man/262/systemd-gpt-auto-generator.html)
+   uses `root=dissect` and `mount.usr=dissect`. A signed image policy, label
+   filter and `rd.usrhash` select the right release even with two complete
+   slots. The root hash determines the data and hash partition UUIDs.
+3. [The initrd](../lib/verity.nix) checks Secure Boot and measured boot,
+   verifies the discovered CMS against the exact release certificate and
+   root hash, and restricts the dedicated Linux `.dm-verity` keyring.
+   [systemd 262 retries unsigned activation](https://github.com/systemd/systemd/blob/v262.2/src/veritysetup/veritysetup.c#L419-L439)
+   on failure. Mandatory [kernel signature verification](https://github.com/torvalds/linux/blob/v7.3/drivers/md/dm-verity-verify-sig.c)
+   prevents that fallback. dm-verity checks blocks as they are read.
+4. Repart and root unlock depend on the verified `/usr` mount. The signed
+   configuration selects encrypted root and swap. A random swap key on root
+   allows one disk recovery method for both. The home password is independent.
+5. The initrd bind-mounts `/usr/nix` on `/nix` read-only. The store uses its
+   original paths. `nixos-init`, sysusers, tmpfiles and a read-only `/etc`
+   overlay replace activation and switching. Mutable account records, the
+   password lock and the machine ID live on encrypted state. There is no
+   `fileSystems` table in the configuration, runtime Nix daemon or store
+   database to populate.
+
+`systemd.machine_id=firmware` uses the firmware product UUID on this platform.
+Treat that identifier as private. The laptop sets `DEFAULT_HOSTNAME=zenos-$-????`
+and pins systemd's word list. The visible hostname is stable across updates
+and factory reset on the same firmware identity. A motherboard replacement
+can change it. Cloned VMs need unique SMBIOS UUIDs.
+
+## TPM and update protocol
+
+[Root enrollment](../lib/policy.nix) combines three restrictions. See the
+[systemd PCR assignments](https://systemd.io/TPM2_PCR_MEASUREMENTS/) and
+[cryptenroll](https://www.freedesktop.org/software/systemd/man/262/systemd-cryptenroll.html).
+
+| Restriction | Purpose |
+| --- | --- |
+| Direct SHA-256 PCRs 7, 12 and 13 | Bind to Secure Boot policy, kernel configuration and system extensions |
+| Signed PCR 11, `initrd` policy reference | Authorize the UKI at `enter-initrd`, before the OS advances the boot phase |
+| Strict [pcrlock](https://www.freedesktop.org/software/systemd/man/262/systemd-pcrlock.html) on 7, 11, 12 and 13 | Limit authorized boot measurements using policy stored in TPM NV |
+
+PCR 0 and 2 change with firmware and option ROMs. They are outside this
+policy. There is no shim or MOK dependency. The system also measures boot
+phases, machine identity, root filesystem identity, hardware, verity, unlock
+and logins. Later measurements can aid inspection and attestation. They
+cannot gate an unlock that already happened.
+
+The ESP carries `loader/pcrlock.json` outside the stub's credential directory
+so updates do not change PCR 12. The TPM's NV policy is authoritative for
+unlock. Keep the independent recovery method safe in case the metadata,
+TPM or firmware changes.
+
+1. [image-update](../lib/update.sh) stages only files from the signed
+   manifest, checks their digests, the image ID, version, PCR key and EFI
+   signatures. It allows the current and candidate UKIs in the TPM policy.
+2. [sysupdate](https://www.freedesktop.org/software/systemd/man/262/systemd-sysupdate.html)
+   protects the running `IMAGE_VERSION` with `%A`. It installs the signature,
+   tree and filesystem and publishes the UKI last. The new boot has three
+   tries. An exhausted release can be vacuumed and reinstalled.
+3. The boot success path checks for failed system units before blessing.
+   An encrypted marker keeps track of a pending commit across a restart.
+   After blessing, `image-commit.service` narrows the TPM policy to the
+   booted UKI and updates the boot manager from its authenticated copy.
+
+## Boundaries and next steps
+
+- Rollback protection applies to **automatic access to existing encrypted
+  state after commit**. Firmware can boot older signed code. A recovery key
+  holder can unlock state, and an attacker can wipe a disk. A power loss
+  between the TPM NV write and the ESP write may require recovery.
+- The writable root, firmware, enrolled authorities, signing station and
+  administrators are trusted. LUKS protects confidentiality. dm-verity
+  covers the system image. It does not authenticate writable data, Flatpaks
+  or container downloads. The boot health check cannot prove a desktop is
+  usable on every device.
+- The host uses a stock, signed-module kernel plus the hardware layer.
+  [Lockdown](https://github.com/torvalds/linux/blob/v7.3/kernel/power/hibernate.c)
+  blocks hibernation. Revisit signed resume support when the kernel supports
+  it under lockdown. Encrypted swap alone is insufficient.
+- Next validate firmware enrollment, suspend, graphics, peripherals, updates
+  and recovery on a spare target. For SELinux, build a policy and label
+  EROFS, the initrd, state and the Nix store consistently, then test homed,
+  Flatpak and nspawn in permissive mode before enforcing. SELinux is off.
+  Future native `/usr` paths require rebuilding the package set. Today the
+  read-only bind keeps all references intact.
