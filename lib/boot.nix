@@ -87,6 +87,7 @@ in
     "module.sig_enforce=1"
     "lockdown=integrity"
     "root=dissect"
+    "rootflags=nodev,nosuid"
     "mount.usr=dissect"
     "mount.usrflags=ro,nodev,nosuid"
     "rw"

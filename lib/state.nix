@@ -155,4 +155,13 @@ in
   };
   # Root is formatted at full size. Only home can grow into trailing space.
   systemd.services.systemd-growfs-root.enable = false;
+  # The unencrypted outer filesystem only stores home images. homed
+  # mounts each decrypted user filesystem separately with exec enabled.
+  systemd.units."home.mount" = {
+    overrideStrategy = "asDropin";
+    text = ''
+      [Mount]
+      Options=nodev,nosuid,noexec
+    '';
+  };
 }

@@ -40,6 +40,9 @@ in
     NEWPASSWORD=$(cat /run/pam.test) homectl create tester -P --no-ask-password \
       --storage=luks --disk-size=1G --fs-type=btrfs --shell=/run/current-system/sw/bin/bash
     PASSWORD=$(cat /run/pam.test) homectl activate tester --no-ask-password
+    findmnt -rn -M /home/tester -t btrfs -O nodev,nosuid
+    cp ${pkgs.coreutils}/bin/true /home/tester/true
+    /home/tester/true
     ${config.systemd.package}/bin/systemd-nspawn -M volatile -D / --bind-user=tester \
       --register=no --console=read-only --load-credential=pam.test:/run/pam.test \
       --load-credential=systemd.extra-unit.probe.service:${unit} \

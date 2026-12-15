@@ -70,7 +70,9 @@
       test "$(readlink /bin)" = usr/bin
       test /etc/.pwd.lock -ef /var/lib/nixos/etc/.pwd.lock
       findmnt -rn -M /etc -t overlay -O ro
-      findmnt -rn -M /home -t btrfs
+      findmnt -rn -M / -t btrfs -O nodev,nosuid
+      findmnt -rn -M /home -t btrfs -O nodev,nosuid,noexec
+      findmnt -rn -M /boot -t vfat -O nodev,nosuid,noexec,nosymfollow
       test "$(wc -l < /proc/swaps)" -eq 2
       systemctl is-active systemd-sysusers.service
       for file in activate dry-activate prepare-root bin/switch-to-configuration sw/bin/nix; do
