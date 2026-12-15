@@ -4,12 +4,31 @@ if (( $# < 2 || $# > 3 )); then
     exit 1
 fi
 keys=$(realpath -e -- "$1")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Check the three identities before creating any output or copying /usr.
+for role in db verity; do
+    openssl x509 -in "$keys/$role.crt" -noout -pubkey > "$work/$role.pem"
+done
+openssl pkey -pubin -in "$keys/pcr.pem" -pubout -out "$work/pcr.pem"
+for role in db verity pcr; do
+    openssl pkey -in "$keys/$role.key" -pubout -out "$work/public.pem"
+    if ! cmp -s "$work/public.pem" "$work/$role.pem"; then
+        echo "$role.key does not match its public key." >&2
+        exit 1
+    fi
+done
+if cmp -s "$work/db.pem" "$work/verity.pem" || cmp -s "$work/db.pem" "$work/pcr.pem" ||
+    cmp -s "$work/verity.pem" "$work/pcr.pem"; then
+    echo "Use separate keys for Secure Boot, verity and PCR signing." >&2
+    exit 1
+fi
+
 mkdir -- "$2"
 dest=$(realpath -- "$2")
 usb=
 if (( $# == 3 )); then usb=$(new_image "$3"); fi
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 # Embed one public certificate per role, even for combined PEM inputs.
@@ -64,7 +83,6 @@ uki() {
 
 uki "" "$release.efi" --pcr-banks=sha256 --pcr-private-key="$keys/pcr.key" \
     --phases=enter-initrd --sign-initrd-pcrs
-openssl pkey -in "$keys/pcr.key" -pubout -out pcr.pem
 artifacts=("$release".usr-*.raw "$release.efi" BOOTX64.EFI pcr.pem)
 sha256sum "${artifacts[@]}" > SHA256SUMS
 sign SHA256SUMS SHA256SUMS.p7s

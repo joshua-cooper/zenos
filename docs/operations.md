@@ -35,6 +35,10 @@ openssl x509 -in verity.crt -noout -fingerprint -sha256
 | `pcr.key` | Authorize the measured initrd phase | `pcr.pem` |
 | `verity.key` | Sign the root hash and release checksums | `verity.crt`, also needed by the installer |
 
+Keep all three private keys and their matching `db.crt`, `pcr.pem` and
+`verity.crt` in the signing directory. The signer checks each pair and
+rejects key reuse across roles before creating the release directory.
+
 Archive the public fingerprints independently. Reuse the same keys for
 updates. Plan key rotation with access to recovery and firmware settings.
 Treat these certificates as pinned keys. In our OVMF tests the boot and

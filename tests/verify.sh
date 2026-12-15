@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Supplying a matching pair for the wrong role must also fail.
+reject_keys() {
+    if "${signFirst:?}" wrong rejected >rejected.log 2>&1; then exit 1; fi
+    test ! -e rejected
+    grep -F "$1" rejected.log
+}
+
+cp -r keys wrong
+cp keys/db.key wrong/pcr.key
+reject_keys 'pcr.key does not match'
+openssl x509 -in keys/db.crt -pubkey -noout > wrong/pcr.pem
+reject_keys 'Use separate keys'
+cp keys/verity.crt wrong/db.crt
+reject_keys 'db.key does not match'
+rm -r wrong
+
 # Each failure must happen before assembly creates the destination.
 reject() {
     if assemble "$1" damaged rejected.raw >rejected.log 2>&1; then exit 1; fi

@@ -8,6 +8,7 @@ pkgs.writeShellApplication {
   name = "sign-release";
   runtimeInputs = with pkgs; [
     coreutils
+    diffutils
     findutils
     cpio
     openssl
