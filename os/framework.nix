@@ -1,5 +1,10 @@
 { pkgs, ... }:
 {
+  # Require DMA translation and synchronous invalidation on Intel.
+  boot.kernelParams = [
+    "intel_iommu=on"
+    "iommu.strict=1"
+  ];
   boot.initrd.availableKernelModules = [
     "nvme"
     "xhci_pci"
@@ -15,7 +20,12 @@
   services = {
     fwupd.enable = true;
     hardware.bolt.enable = true;
-    fprintd.enable = true;
+    # GDM has its own fingerprint stack. Keep administrative prompts
+    # separate from the sensor used to unlock an active session.
+    fprintd = {
+      enable = true;
+      enablePam = false;
+    };
     power-profiles-daemon.enable = true;
   };
 }
