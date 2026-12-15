@@ -246,9 +246,29 @@ retirement step.
   [Lockdown](https://github.com/torvalds/linux/blob/v7.3/kernel/power/hibernate.c)
   blocks hibernation. Revisit signed resume support when the kernel supports
   it under lockdown. Encrypted swap alone is insufficient.
-- Next validate firmware enrollment, suspend, graphics, peripherals, updates
-  and recovery on a spare target. For SELinux, build a policy and label
-  EROFS, the initrd, state and the Nix store consistently, then test homed,
-  Flatpak and nspawn in permissive mode before enforcing. SELinux is off.
-  Future native `/usr` paths require rebuilding the package set. Today the
-  read-only bind keeps all references intact.
+- Validate firmware enrollment, suspend, graphics, peripherals, updates
+  and recovery on a spare target. Native `/usr` paths require rebuilding
+  the package set. Today the read-only bind keeps all references intact.
+
+### SELinux migration
+
+SELinux is off. The kernel supports it and EROFS security attributes.
+Both systemd builds currently report `-SELINUX`.
+
+1. Enable [SELinux support in systemd](https://github.com/NixOS/nixpkgs/blob/a349d4b3ce421fa2a68b233bf13609665ebf0884/pkgs/os-specific/linux/systemd/default.nix#L50)
+   in the host and initrd. Include `selinux` in the LSM list and load
+   policy from the signed boot chain, initially in permissive mode.
+2. Label the initrd and [archive](../lib/usr.py) before signing. Resolve
+   labels for the actual executable paths, including `/nix/store`. Bind
+   mounts at `/etc` and `/nix` expose the same inodes as their `/usr` sources.
+   Include the label in the deduplication key. Two paths that need
+   different labels must have separate inodes.
+3. In an erofs-utils 1.9.4 test, `--file-contexts` labeled a directory
+   build but left the same tar input unlabeled. Explicit
+   [PAX attributes](https://github.com/erofs/erofs-utils/blob/v1.9.4/lib/tar.c#L618-L630)
+   (`SCHILY.xattr.security.selinux`) survived tar import. Verify the labels
+   on the finished filesystem, including aliases and hard links.
+4. Label new state and unlocked homes. Test GNOME, homed, Flatpak and
+   nspawn, then exercise factory reset and both directions of an A/B
+   update. Both policies must understand the labels on shared writable
+   state before switching to enforcing mode.
