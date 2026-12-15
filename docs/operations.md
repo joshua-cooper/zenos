@@ -194,8 +194,9 @@ External USB devices can be unavailable during recovery.
 - **Enroll an additional disk recovery method immediately.** Choose the
   generated recovery key and record it securely off-device, or use a long,
   unique disk passphrase. Confirm successful enrollment before continuing.
-  The password checker only advises. Skipping this step can make recovery
-  impossible after a TPM or firmware change.
+  The password checker only advises. **Do not skip this prompt.** Once
+  the system account database exists, the initrd no longer offers
+  unauthenticated enrollment at the console.
 - Create the first homed user in the console wizard. This user belongs to
   `wheel`. The user password unlocks a separate encrypted home. The disk
   recovery key alone cannot recover it. Keep a separate backup.
@@ -212,8 +213,12 @@ systemctl --failed
 swapon --show
 ```
 
-The two partition UUID commands should agree. See [desktop use](desktop.md)
-for apps and containers.
+The two partition UUID commands should agree. Check that
+`systemd-cryptenroll` lists a recovery method as well as `tpm2`. If only
+`tpm2` is present, back up any data while the machine still unlocks.
+Changing the TPM or firmware trust settings could lock you out. The
+home password cannot unlock `/var`. See [desktop use](desktop.md) for
+apps and containers.
 
 ## Update
 
