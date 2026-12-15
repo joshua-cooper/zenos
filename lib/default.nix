@@ -9,7 +9,7 @@
 assert builtins.match "[a-z][a-z0-9-]*" id != null;
 assert builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
 assert builtins.stringLength "${id}_${version}_verity_sig" <= 36;
-assert builtins.isInt swapGiB && swapGiB > 0;
+assert builtins.isInt swapGiB && swapGiB > 0 && swapGiB <= 99999;
 assert builtins.isInt slotGiB && slotGiB > 0;
 let
   machine = nixpkgs.lib.nixosSystem {
