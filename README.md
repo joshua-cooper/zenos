@@ -31,6 +31,10 @@ create an administrator. Install apps from Flathub in GNOME Software.
 Use a new VM directory if you tried the earlier encrypted-root prototype.
 The switch to a separate `/var` requires a fresh installation.
 
+To try the [USB installer](docs/validation.md#gnome-and-recovery), start
+with `nix run .#vm -- --usb "$HOME/zenos-usb-vm"`. After the installer powers
+off, run again with the same directory and omit `--usb`.
+
 For the headless integration suite use a separate, **new** directory.
 
 ```sh

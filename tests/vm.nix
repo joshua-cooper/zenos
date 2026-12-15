@@ -17,7 +17,13 @@ pkgs.writeShellApplication {
   ];
   text = ''
     umask 077
-    dir=''${1:?usage: vm DIRECTORY}
+    usb=()
+    if [[ ''${1:-} == --usb ]]; then
+      shift
+      usb=(-drive "if=none,format=raw,file=usb.raw,id=usb" -device "usb-storage,drive=usb,bootindex=1")
+    fi
+    if (( $# != 1 )); then echo "usage: vm [--usb] DIRECTORY" >&2; exit 1; fi
+    dir=$1
     if [[ -e $dir ]]; then
       cd "$dir"
       test -f disk.raw && test -f vars.fd && test -s uuid && test -d tpm || {
@@ -28,15 +34,25 @@ pkgs.writeShellApplication {
       mkdir "$dir"
       cd "$dir"
       bash ${./keys.sh}
-      sign-release keys release
-      assemble keys/verity.crt release disk.raw
-      truncate -s 200G disk.raw
-      sfdisk --relocate gpt-bak-std disk.raw
+      if (( ''${#usb[@]} )); then
+        sign-release keys release usb.raw
+        truncate -s "''${VM_DISK_SIZE:-200G}" disk.raw
+      else
+        sign-release keys release
+        assemble keys/verity.crt release disk.raw
+        truncate -s 200G disk.raw
+        sfdisk --relocate gpt-bak-std disk.raw
+      fi
       bash ${./firmware.sh} ${firmware}/OVMF_VARS.fd keys/db.crt
+    fi
+    if (( ''${#usb[@]} )) && [[ ! -f usb.raw ]]; then
+      echo "Use --usb with a new directory or an existing USB test VM" >&2
+      exit 1
     fi
     exec bash ${./boot.sh} ${firmware}/OVMF_CODE.fd \
       -m 8192 -smp 4 -device intel-iommu -vga virtio -display "''${QEMU_DISPLAY:-gtk}" \
-      -drive if=none,format=raw,file=disk.raw,id=root -device nvme,drive=root,serial=ZenVM \
-      -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci
+      -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci \
+      -drive if=none,format=raw,file=disk.raw,id=root -device nvme,drive=root,serial=ZenVM,bootindex=2 \
+      "''${usb[@]}"
   '';
 }

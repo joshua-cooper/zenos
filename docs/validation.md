@@ -66,6 +66,20 @@ sparse disk, virtual graphics and user-mode networking. Close it by shutting
 down the guest. A second run reuses the existing disk even if the flake has
 changed. Use a new directory for a fresh build.
 
+To test the actual installer and board recovery, start with a new directory
+and a blank virtual NVMe disk. The USB drive carries the signed installation
+image. Follow the [installation instructions](operations.md#boot-the-signed-usb-image)
+inside the guest. Omit `--usb` after the installer powers off.
+
+```sh
+nix run .#vm -- --usb "$HOME/zenos-usb-vm"
+nix run .#vm -- "$HOME/zenos-usb-vm"
+```
+
+Set `VM_DISK_SIZE` on the first USB run to test other capacities, for
+example `VM_DISK_SIZE=8001563222016` for an 8 TB virtual drive. The default
+is 200 GiB. The file is sparse. Actual writes still use host storage.
+
 1. Enroll a test disk passphrase. Create the first user and log into GNOME.
    Check `systemctl --failed` and `systemctl --user --failed`.
 2. Open Files and Software. Install a Flatpak, start it and exercise a file
@@ -80,7 +94,8 @@ changed. Use a new directory for a fresh build.
    next boot unlocks automatically. Never do this to a physical TPM.
 5. To simulate a board replacement, use another powered-off copy with a
    fresh virtual TPM and a new `uuid` from `uuidgen`. Retain the trusted
-   firmware variables. Boot the [matching USB](operations.md#recover-after-a-motherboard-replacement)
+   firmware variables. Use `--usb` again to boot the
+   [matching USB](operations.md#recover-after-a-motherboard-replacement)
    and rebind the disk. Verify a new hostname, the original file and a
    second boot without the disk passphrase.
 
