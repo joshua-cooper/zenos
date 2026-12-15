@@ -1,3 +1,9 @@
+finish() {
+    if (( $? )); then echo "Installation did not complete." >&2; fi
+    read -r -p 'Press Enter to power off. ' _ || true
+}
+trap finish EXIT
+
 echo "Install $release"
 echo "Checking the installation media..."
 hash=$(< /etc/verity.d/usrhash)
@@ -10,12 +16,11 @@ IFS= read -r target
 select_disk "$target"
 printf 'Swap in GiB [%s]: ' "$defaultSwap"
 IFS= read -r swap
-swap=${swap:-$defaultSwap}
-confirm_install "$systemBytes" "$swap"
+confirm_install "$systemBytes" "${swap:-$defaultSwap}"
 
 mkdir -p /run/esp/loader
 printf 'editor no\n' > /run/esp/loader/loader.conf
-printf '%s\n' "$swap" > /run/esp/loader/swap-gib
+if [[ $swap ]]; then printf '%s\n' "$swap" > /run/esp/loader/swap-gib; fi
 cp -r /install/EFI /run/esp/
 systemd-repart --copy-source=/run --definitions=/etc/install.d \
     --dry-run=no --empty=force --offline=no --seed=random "$disk"
@@ -25,4 +30,4 @@ table=$(sfdisk --json "$disk")
 data=$(jq -er '.partitiontable.partitions[1].node' <<< "$table")
 tree=$(jq -er '.partitiontable.partitions[2].node' <<< "$table")
 veritysetup verify "$data" "$tree" "$hash"
-echo "Installed $release on $disk. Remove the installer after shutdown."
+echo "Installed $release on $disk. Remove the USB drive after shutdown."

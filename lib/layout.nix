@@ -51,7 +51,7 @@ let
     in
     pkgs.linkFarm "install.d" (
       {
-        "10-esp.conf" = partition (if compact then "256M" else "1G") {
+        "10-esp.conf" = partition (if compact then "260M" else "1G") {
           Type = "esp";
           Format = "vfat";
           CopyFiles = "/esp:/";

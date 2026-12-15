@@ -29,7 +29,7 @@ let
       loader.grub.enable = false;
       kernelParams = [
         "rd.systemd.unit=image-install.service"
-        "rd.systemd.show_status=no"
+        "systemd.show_status=no"
         "module.sig_enforce=1"
         "lockdown=integrity"
         "root=dissect"
@@ -67,7 +67,13 @@ let
             veritysetup = "${pkgs.cryptsetup}/bin/veritysetup";
             systemd-repart = "${config.boot.initrd.systemd.package}/bin/systemd-repart";
           };
-          storePaths = [ (lib.getExe install) ];
+          storePaths = [
+            (lib.getExe install)
+            # mkfs.fat uses code page 850 for volume labels.
+            "${pkgs.glibc}/lib/gconv/IBM850.so"
+            "${pkgs.glibc}/lib/gconv/gconv-modules"
+            "${pkgs.glibc}/lib/gconv/gconv-modules.d"
+          ];
           services.image-install = {
             description = "Install ${release} from signed media";
             requires = [
