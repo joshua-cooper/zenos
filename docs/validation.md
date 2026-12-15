@@ -97,7 +97,8 @@ Set `VM_DISK_SIZE` on the first USB run to test other capacities, for
 example `VM_DISK_SIZE=8001563222016` for an 8 TB virtual drive. The default
 is 200 GiB. The file is sparse. Actual writes still use host storage.
 
-1. Enroll a test disk passphrase. Create the first user and log into GNOME.
+1. At the disk wizard, skip once and check that Enter returns to the wizard.
+   Enroll a test disk passphrase. Create the first user and log into GNOME.
    Check `systemctl --failed` and `systemctl --user --failed`.
 2. Open Files and Software. Install a Flatpak, start it and exercise a file
    chooser. Add an IBus input source and enter non-Latin text. Check the

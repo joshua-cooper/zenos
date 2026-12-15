@@ -214,8 +214,10 @@ External USB devices can be unavailable during recovery.
 - **Enroll an additional disk recovery method immediately.** Choose the
   generated recovery key and record it securely off-device, or use a long,
   unique disk passphrase. Confirm successful enrollment before continuing.
-  The password checker only advises. **Do not skip this prompt.** Once
-  the system account database exists, the initrd no longer offers
+  The password checker only advises. On the laptop, if you skip or
+  enrollment fails, press Enter to try again. **Choosing `TPM ONLY`
+  can leave you locked out after a firmware or TPM change.** Once the
+  system account database exists, the initrd no longer offers
   unauthenticated enrollment at the console.
 - Create the first homed user in the console wizard. This user belongs to
   `wheel`. The user password unlocks a separate encrypted home. The disk

@@ -13,6 +13,7 @@
         version = "1";
         swapGiB = 128;
         modules = [
+          ./os/recovery.nix
           ./os/desktop.nix
           ./os/usb.nix
           ./os/containers.nix
