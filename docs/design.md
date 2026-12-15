@@ -137,8 +137,9 @@ EROFS once. It uses the executable bit preserved by the
 and hard-links files with identical contents and permissions. This makes
 the result independent of [store optimisation](https://nix.dev/manual/nix/2.36/command-ref/new-cli/nix3-store-optimise).
 Regular files in `bin`, `sbin`, `lib`, `share` and `etc` can share the
-store inode. An explicit mode such as `0440` gets its own inode. All files
-in the image are root-owned. [EROFS](https://docs.kernel.org/filesystems/erofs.html)
+store inode. An explicit mode such as `0440` gets its own inode. The
+original store file remains readable. Keep secrets out of the image.
+All files in the image are root-owned. [EROFS](https://docs.kernel.org/filesystems/erofs.html)
 uses Zstandard level 6, up to 16 KiB per compressed cluster, and packs
 small file tails into metadata. The cluster size limits the extra data
 read on random access while keeping full-image updates compact.

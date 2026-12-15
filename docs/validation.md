@@ -15,7 +15,8 @@ nix build .#default.payload --no-link --rebuild
 ```
 
 [The flake check](../tests/usr.nix) compares filesystems made from
-independent files and an optimised store fixture. The last command
+independent files and an optimised store fixture. It extracts the EROFS
+image and checks hard links, aliases, modes and a link into `/var`. The last command
 asks Nix to reproduce the unsigned output. The signed
 artifacts, GPT and first-boot state are outside that reproducibility check.
 
