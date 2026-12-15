@@ -91,6 +91,12 @@ packages.x86_64-linux.default = zenos.lib.mkImage {
 };
 ```
 
+This example prompts for a **regular, unprivileged account** at the console.
+If setup is interrupted, the prompt returns on the next boot. The
+[laptop profile](os/desktop.nix) separately grants the first account
+administrator rights and sets a home size. For unattended provisioning
+set `services.homed.promptOnFirstBoot = false` and provide a login method.
+
 Use a short lowercase ID starting with a letter. Digits and hyphens are
 allowed. Increase the dotted numeric version for every release. The GPT
 label `ID_VERSION_verity_sig` has a 36-character limit. Keep `slotGiB` stable

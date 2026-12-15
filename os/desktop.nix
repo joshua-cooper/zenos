@@ -93,26 +93,16 @@ in
     serviceConfig.StateDirectory = "systemd/timedate";
   };
   # Only the user created by the console wizard administers this laptop.
-  systemd.services.systemd-homed-firstboot = {
-    overrideStrategy = "asDropin";
-    # An interrupted setup should prompt again. Check the records on
-    # encrypted /var, since the home partition may be unavailable.
-    unitConfig = {
-      ConditionFirstBoot = "";
-      ConditionPathExistsGlob = "!/var/lib/systemd/home/*.identity";
-    };
-    serviceConfig.ImportCredential = "";
-    serviceConfig.ExecStart = [
-      ""
-      (lib.concatStringsSep " " [
-        "${config.systemd.package}/bin/homectl firstboot"
-        "--prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
-        # Keep room for metadata when homed reactivates an image.
-        # Sizing is per machine. Disable rebalancing across boards too.
-        "--disk-size=90%% --rebalance-weight=off --auto-resize-mode=off --luks-offline-discard=no"
-      ])
-    ];
-  };
+  systemd.services.systemd-homed-firstboot.serviceConfig.ExecStart = [
+    ""
+    (lib.concatStringsSep " " [
+      "${config.systemd.package}/bin/homectl firstboot"
+      "--prompt-new-user --member-of=wheel --prompt-groups=no --prompt-shell=no --mute-console=yes"
+      # Keep room for metadata when homed reactivates an image.
+      # Sizing is per machine. Disable rebalancing across boards too.
+      "--disk-size=90%% --rebalance-weight=off --auto-resize-mode=off --luks-offline-discard=no"
+    ])
+  ];
   environment.etc."flatpak/remotes.d/flathub.flatpakrepo".source = pkgs.fetchurl {
     url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";

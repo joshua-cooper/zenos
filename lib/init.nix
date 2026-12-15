@@ -48,6 +48,18 @@ in
     ""
     "${config.systemd.package}/bin/systemd-sysusers --root=/var/lib/nixos /etc/sysusers.d/00-nixos.conf"
   ];
+  # An empty machine-id suppresses ConditionFirstBoot. Retry interrupted
+  # setup until homed has saved an identity on the encrypted volume.
+  systemd.services.systemd-homed-firstboot =
+    lib.mkIf (config.services.homed.enable && config.services.homed.promptOnFirstBoot)
+      {
+        overrideStrategy = "asDropin";
+        unitConfig = {
+          ConditionFirstBoot = "";
+          ConditionPathExistsGlob = "!/var/lib/systemd/home/*.identity";
+        };
+        serviceConfig.ImportCredential = lib.mkDefault "";
+      };
   environment.etc =
     lib.genAttrs accounts (name: {
       source = "/var/lib/nixos/etc/${name}";
