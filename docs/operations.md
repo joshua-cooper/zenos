@@ -249,6 +249,26 @@ a TPM slot and a recovery slot. Reboot and verify automatic unlock. Resealing
 replaces TPM slots. It cannot recover a missing disk key or a lost home
 password. Keep backups even with a recovery method.
 
+### Recover after a motherboard replacement
+
+If the firmware product UUID changed, the installed OS will no longer
+discover the existing `/var`. Its [GPT partition UUID](https://www.freedesktop.org/software/systemd/man/262/systemd-id128.html)
+is specific to the old machine. A TPM replacement alone needs only the
+[unlock procedure above](#recover-tpm-unlock).
+
+1. Back up the disk. Restore firmware trust in the original signing
+   certificate, check its fingerprint and boot a trusted signed ZenOS USB.
+2. At **Destination disk**, enter **REBIND**. At **Installed disk**, enter
+   the whole-disk path. Check the model, serial and the encrypted
+   `zenos-var` entry. Cancel if you see an installation or swap prompt.
+3. Type the exact `REBIND` confirmation. This changes only the partition
+   UUID. It keeps the LUKS header and data in place. The USB cannot unlock
+   the disk. Never enter a recovery secret there.
+4. Power off, remove the USB, then boot the installed OS. Use the disk
+   recovery method and the original home password. Run `sudo image-reseal`
+   and verify automatic unlock on a cold boot. Expect the machine ID and
+   default hostname to change.
+
 ## Factory reset
 
 **This destroys local state, including user homes, installed apps, containers

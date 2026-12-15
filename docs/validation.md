@@ -35,6 +35,8 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
 | `usb/install.log` and `usb/first.log` | Install and boot with an enlarged USB drive still attached, including duplicate partition UUIDs |
+| `usb/missing.log` and `usb/abort.log` | Refuse to rebind a disk without state or with an incorrect confirmation |
+| `usb/rebind.log` and `usb/recovered.log` | Restore only the machine-specific partition UUID, compare GPTs and boot again |
 | `live/untrusted/*.log` | Secure Boot off, TPM absent and corrupted EROFS data each block provisioning |
 | `live/installer.log` | Reject a busy target, incorrect confirmation, invalid swap size and insufficient space, then install with 2 GiB of swap |
 | `first.log` and `install.log` | Provision, verify mounts and TPM policy, retain swap geometry without the ESP hint and stage B |
@@ -76,6 +78,11 @@ changed. Use a new directory for a fresh build.
    in its place. Keep the disk, UUID and firmware variables. Follow the
    [recovery steps](operations.md#recover-tpm-unlock) and verify that the
    next boot unlocks automatically. Never do this to a physical TPM.
+5. To simulate a board replacement, use another powered-off copy with a
+   fresh virtual TPM and a new `uuid` from `uuidgen`. Retain the trusted
+   firmware variables. Boot the [matching USB](operations.md#recover-after-a-motherboard-replacement)
+   and rebind the disk. Verify a new hostname, the original file and a
+   second boot without the disk passphrase.
 
 Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
 the test isolated. This is unsuitable as a hardware enrollment procedure.
