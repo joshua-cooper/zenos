@@ -39,7 +39,8 @@ in
     };
     mounts = [
       (bind "/usr/nix" "/nix" "bind,ro,nodev,nosuid" "sysroot-usr.mount")
-      (bind "/usr/etc" "/etc" "bind,ro,nodev,nosuid" "sysroot-usr.mount")
+      # Keep the writable lock mount out of /usr and volatile containers.
+      (bind "/usr/etc" "/etc" "bind,ro,nodev,nosuid,private" "sysroot-usr.mount")
       (bind "/var/lib/nixos/etc/.pwd.lock" "/etc/.pwd.lock" "bind" "sysroot-etc.mount")
     ];
   };

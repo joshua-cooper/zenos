@@ -75,6 +75,7 @@
       test "$(findmnt -nr -o TARGET -T /nix/store)" = /nix
       test "$(readlink /bin)" = usr/bin
       test /etc/.pwd.lock -ef /var/lib/nixos/etc/.pwd.lock
+      test "$(findmnt -nr -o TARGET -R /usr)" = /usr
       findmnt -rn -M /etc -t erofs -O ro,nodev,nosuid
       test /etc/os-release -ef /usr/lib/os-release
       test /etc/os-release -ef /usr/etc/os-release
