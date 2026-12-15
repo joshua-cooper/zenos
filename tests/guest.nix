@@ -10,6 +10,7 @@
   boot.supportedFilesystems = [ "ext4" ];
   networking.useDHCP = false;
   boot.kernelParams = [
+    "systemd.firstboot=no"
     "console=ttyS0"
     "systemd.journald.forward_to_console=yes"
   ];

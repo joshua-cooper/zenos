@@ -56,11 +56,16 @@ in
     tpm2.enable = true;
     contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
+    services.systemd-cryptenroll-firstboot.wantedBy = [ "initrd.target" ];
+    sockets.systemd-mute-console.wantedBy = [ "sockets.target" ];
     additionalUpstreamUnits = [
       "initrd-usr-fs.target"
       "veritysetup-pre.target"
       "veritysetup.target"
       "systemd-repart.service"
+      "systemd-cryptenroll-firstboot.service"
+      "systemd-mute-console.socket"
+      "systemd-mute-console@.service"
     ];
     storePaths = [
       "${package}/lib/systemd/systemd-veritysetup"
@@ -80,7 +85,6 @@ in
         state "root" "btrfs" {
           Encrypt = "tpm2";
           Weight = 1000;
-          GrowFileSystem = false;
           MakeDirectories = "/var/log/journal";
         }
       );
@@ -113,5 +117,7 @@ in
       ];
     };
   };
+  # Root is formatted at full size. Only home can grow into trailing space.
+  systemd.services.systemd-growfs-root.enable = false;
   systemd.tpm2.pcrphases.enable = true;
 }
