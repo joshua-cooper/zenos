@@ -43,7 +43,7 @@ pkgs.writeShellApplication {
       cpio -o -H newc --owner=0:0 > trust.cpio
     ukify build --config=/dev/null --stub=${UKI.Stub} --linux=${UKI.Linux} \
       --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
-      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline} --os-release=${UKI.OSRelease} \
+      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline}" usrhash=$hash systemd.verity_usr_options=root-hash-signature=auto,tpm2-measure-nvpcr=yes" --os-release=${UKI.OSRelease} \
       --tools=${pkgs.systemdUkify}/lib/systemd --pcr-banks=sha256 \
       --pcr-private-key="$keys/pcr.key" --phases=enter-initrd \
       --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \

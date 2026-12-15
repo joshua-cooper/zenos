@@ -8,6 +8,7 @@
   imports = [ (import ./state.nix { inherit id swapGiB; }) ];
   system.image = { inherit id version; };
   nix.enable = false;
+  environment.usrbinenv = null;
   boot.loader.grub.enable = false;
   boot.initrd.systemd = {
     root = null;

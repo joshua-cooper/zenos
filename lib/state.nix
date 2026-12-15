@@ -28,6 +28,7 @@ in
     ];
     storePaths = [
       "${package}/lib/systemd/systemd-veritysetup"
+      "${package}/lib/systemd/system-generators/systemd-veritysetup-generator"
       "${package}/bin/systemd-repart"
     ];
     extraBin.mkswap = "${pkgs.util-linux}/bin/mkswap";
@@ -66,7 +67,7 @@ in
         (builtins.concatStringsSep " " [
           "${package}/bin/systemd-repart --dry-run=no --definitions=/etc/repart.d"
           "--tpm2-device=auto --tpm2-pcrs=7 --tpm2-public-key-pcrs=11"
-          "--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem"
+          "--tpm2-public-key=/.extra/tpm2-pcr-public-key.pem"
         ])
       ];
     };
