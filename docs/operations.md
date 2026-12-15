@@ -223,14 +223,15 @@ External USB devices can be unavailable during recovery.
   `wheel`. The user password unlocks a separate encrypted home. The disk
   recovery key alone cannot recover it. Keep a separate backup.
 - After signing into GNOME, inspect the slots and boot state, then test a
-  cold boot before relying on the machine.
+  cold boot before relying on the machine. Authorize each `run0` command
+  with the administrator's **account** password.
 
 ```sh
-sudo systemd-cryptenroll /dev/disk/by-designator/var-luks
+run0 systemd-cryptenroll /dev/disk/by-designator/var-luks
 systemd-id128 -u var-partition-uuid
 lsblk -ndo PARTUUID /dev/disk/by-designator/var-luks
-sudo bootctl status
-sudo veritysetup status usr
+run0 bootctl status
+run0 veritysetup status usr
 systemctl --failed
 swapon --show
 ```
@@ -250,7 +251,7 @@ the installed trust anchors and the running system. Leave room in `/var/tmp`
 for the entire release. Keep the disk recovery method available.
 
 ```sh
-sudo image-update /mnt/releases/zenos-2
+run0 image-update /mnt/releases/zenos-2
 systemctl reboot
 ```
 
@@ -258,10 +259,10 @@ After boot check the selected release, failed units and the commit.
 
 ```sh
 grep '^IMAGE_' /etc/os-release
-sudo bootctl list
+run0 bootctl list
 systemctl --failed
-sudo journalctl -b -u gdm-ready.service -u systemd-boot-check-no-failures.service
-sudo journalctl -b -u systemd-bless-boot.service -u image-commit.service
+run0 journalctl -b -u gdm-ready.service -u systemd-boot-check-no-failures.service
+run0 journalctl -b -u systemd-bless-boot.service -u image-commit.service
 ```
 
 The new entry starts with three tries. The Framework profile waits up to
@@ -298,8 +299,8 @@ After a known TPM replacement or policy change, unlock with the recovery
 method, sign in to the current trusted release and run the following.
 
 ```sh
-sudo image-reseal
-sudo systemd-cryptenroll /dev/disk/by-designator/var-luks
+run0 image-reseal
+run0 systemd-cryptenroll /dev/disk/by-designator/var-luks
 ```
 
 Supply the disk recovery secret when asked by cryptenroll. Check for both
@@ -324,7 +325,7 @@ is specific to the old machine. A TPM replacement alone needs only the
    UUID. It keeps the LUKS header and data in place. The USB cannot unlock
    the disk. Never enter a recovery secret there.
 4. Power off, remove the USB, then boot the installed OS. Use the disk
-   recovery method and the original home password. Run `sudo image-reseal`
+   recovery method and the original home password. Run `run0 image-reseal`
    and verify automatic unlock on a cold boot. Expect the machine ID and
    default hostname to change.
 
@@ -338,7 +339,7 @@ This command requests the reset, retires the local TPM policy and **reboots
 immediately**.
 
 ```sh
-sudo systemctl start factory-reset.target
+run0 systemctl start factory-reset.target
 ```
 
 If the TPM operation fails repeatedly, the service tries to cancel the
@@ -346,12 +347,12 @@ request. If reboot fails, **treat the next boot as destructive** until
 you have checked the firmware request.
 
 ```sh
-sudo journalctl -b -u systemd-factory-reset-reboot
-sudo /usr/lib/systemd/systemd-factory-reset status
+run0 journalctl -b -u systemd-factory-reset-reboot
+run0 /usr/lib/systemd/systemd-factory-reset status
 ```
 
 If the status is `pending` and you want to keep the data, use
-`sudo /usr/lib/systemd/systemd-factory-reset cancel` and recheck the
+`run0 /usr/lib/systemd/systemd-factory-reset cancel` and recheck the
 status before rebooting. Keep the recovery key available. Cancellation
 cannot restore a TPM index that was already removed.
 

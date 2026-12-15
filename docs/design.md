@@ -135,6 +135,20 @@ blocks BPF helpers needed by [systemd-nsresourced](https://www.freedesktop.org/s
 to restrict managed user namespaces. The smoke test asks for a real
 mapping because the daemon can start with that interface disabled.
 
+### Laptop privileges
+
+[run0](https://www.freedesktop.org/software/systemd/man/262/run0.html)
+starts a separate transient service for each administrative command. The
+[polkit rule](../os/security.nix) requires fresh administrator approval
+for `org.freedesktop.systemd1.manage-units`. Otherwise a GNOME session can
+[reuse the authorization](https://polkit.pages.freedesktop.org/polkit/polkit.8.html)
+for a different command.
+
+The profile keeps privileged helpers for FUSE, GNOME Keyring, GVfs
+administration and PAM. Homed manages users, UDisks mounts removable
+media and nsresourced allocates user namespaces. The image omits the
+privileged wrappers for traditional account, group and mount commands.
+
 ### Crash reports
 
 The [laptop profile](../os/security.nix) disables system-wide core dumps.

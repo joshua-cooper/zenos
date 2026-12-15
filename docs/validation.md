@@ -101,12 +101,16 @@ is 200 GiB. The file is sparse. Actual writes still use host storage.
 1. At the disk wizard, skip once and check that Enter returns to the wizard.
    Enroll a test disk passphrase. Create the first user and log into GNOME.
    Check `systemctl --failed` and `systemctl --user --failed`.
+   In a terminal, run `run0 id -u` and authenticate. Expect `0`. Immediately
+   run `run0 --no-ask-password id -u` and expect access denied.
+   Check that `sysctl kernel.core_pattern kernel.core_uses_pid` reports an
+   empty pattern and zero.
 2. Open Files and Software. Install a Flatpak, start it and exercise a file
    chooser. Add an IBus input source and enter non-Latin text. Check the
    [container recipes](desktop.md).
 3. Create a file in the home and change the time zone. Run `systemctl suspend`
    inside the VM, wake it with Enter and unlock the screen. Confirm both
-   entry into `s2idle` and exit in `sudo journalctl -b -k -g 'PM: suspend'`.
+   entry into `s2idle` and exit in `run0 journalctl -b -k -g 'PM: suspend'`.
    Reboot and check automatic unlock, login, hostname and the persisted
    settings.
 4. In a disposable VM with a known recovery method, shut down completely.
@@ -120,12 +124,12 @@ is 200 GiB. The file is sparse. Actual writes still use host storage.
    [matching USB](operations.md#recover-after-a-motherboard-replacement)
    and rebind the disk. Verify a new hostname, the original file and a
    second boot without the disk passphrase. Compare the exact home size
-   with `sudo stat -c %s "/home/$USER.home"` before and after moving.
+   with `run0 stat -c %s "/home/$USER.home"` before and after moving.
 6. On separate disposable copies with a working recovery passphrase,
    rename `/boot/loader/pcrlock.json` or replace its contents with invalid
    JSON. Each reboot should ask for the passphrase. Check the reason in
-   `sudo journalctl -b -u systemd-cryptsetup@var`, recover with
-   `sudo image-reseal` and verify another reboot unlocks automatically.
+   `run0 journalctl -b -u systemd-cryptsetup@var`, recover with
+   `run0 image-reseal` and verify another reboot unlocks automatically.
 
 Firmware setup in a VM uses a disposable key for PK, KEK and db to keep
 the test isolated. This is unsuitable as a hardware enrollment procedure.
@@ -148,16 +152,16 @@ This exposes only `update` as a [read-only 9p share](https://www.qemu.org/docs/m
 Inside the guest, stage the update and shut down.
 
 ```sh
-sudo mount --mkdir -t 9p -o trans=virtio,msize=512000,ro,nodev,nosuid,noexec release /run/release
-sudo image-update /run/release
+run0 mount --mkdir -t 9p -o trans=virtio,msize=512000,ro,nodev,nosuid,noexec release /run/release
+run0 image-update /run/release
 systemctl poweroff
 ```
 
 To test a failed greeter before the successful boot, run the VM once
 without a graphics card. Sign in on the serial console, wait for
 `gdm-ready.service` to time out and check that the new entry in
-`sudo bootctl list` still has two tries left. Shut down with
-`sudo systemctl poweroff`.
+`run0 bootctl list` still has two tries left. Shut down with
+`run0 systemctl poweroff`.
 
 ```sh
 VM_VGA=none QEMU_DISPLAY=none nix run .#vm -- "$vm"
@@ -173,14 +177,14 @@ In a disposable desktop VM, use two simulated radios. Let both appear in
 client scan before connecting.
 
 ```sh
-sudo modprobe mac80211_hwsim radios=2
+run0 modprobe mac80211_hwsim radios=2
 nmcli device
 key=$(uuidgen)
 nmcli device wifi hotspot ifname wlan0 con-name LabAP ssid TestNet password "$key"
 nmcli device wifi list ifname wlan1 --rescan yes
 nmcli device wifi connect TestNet ifname wlan1 password "$key" name LabClient
 ip -br -4 addr
-sudo firewall-cmd --get-active-zones
+run0 firewall-cmd --get-active-zones
 ```
 
 Expect a DHCP lease on `wlan1`. Only `wlan0` should be in `nm-shared`.
@@ -195,8 +199,8 @@ VM tests do not establish hardware compatibility. Start on a spare disk
 with a tested rescue path.
 
 - Check the firmware trust database, SHA-256 TPM event log, boot selection
-  and recovery after a cold start. Run `bootctl status`, `sudo systemd-analyze
-  nvpcrs` and `sudo veritysetup status usr`. Expect a signed mapping.
+  and recovery after a cold start. Run `bootctl status`, `run0 systemd-analyze
+  nvpcrs` and `run0 veritysetup status usr`. Expect a signed mapping.
 - The Framework profile [disables DMA through PCI bridges during EFI handoff](https://github.com/torvalds/linux/blob/v7.3/drivers/firmware/efi/Kconfig#L197-L219).
   Test boot from USB and NVMe with your firmware and dock. If devices stop
   working during handoff, test a separately signed build without

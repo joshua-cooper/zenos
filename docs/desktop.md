@@ -3,6 +3,11 @@
 ## Accounts and input
 
 The console wizard creates one administrator with an encrypted home.
+For an administrative command, use [run0](https://www.freedesktop.org/software/systemd/man/262/run0.html),
+for example `run0 bootctl status`. Expect a new authentication prompt each
+time. In GNOME it appears on the desktop. On a console it appears in the
+terminal. The laptop image omits `sudo`.
+
 Use the account password for a cold login. Even if GDM supports a fingerprint
 for an open session, it cannot derive the LUKS key for a closed home from a
 fingerprint. Administrative authentication stays separate from the reader.
@@ -19,7 +24,7 @@ reports space for your files.
 ```sh
 homectl inspect "$USER"
 homectl passwd "$USER"
-sudo homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G \
+run0 homectl create alice --storage=luks --fs-type=btrfs --disk-size=50G \
   --rebalance-weight=off --auto-resize-mode=off --luks-offline-discard=no
 ```
 
@@ -61,8 +66,8 @@ connections. When you share a connection, NetworkManager assigns the
 sharing interface to a dedicated [zone](https://firewalld.org/documentation/man-pages/firewalld.zone.html).
 Clients can use DHCP, DNS and ICMP on the laptop and reach the upstream
 network through it. Check current assignments with
-`sudo firewall-cmd --get-active-zones`. If firewalld fails its startup
-check, NetworkManager stays offline. See `sudo systemctl status firewalld`
+`run0 firewall-cmd --get-active-zones`. If firewalld fails its startup
+check, NetworkManager stays offline. See `run0 systemctl status firewalld`
 and `/var/log/firewalld`.
 
 ## USB devices
@@ -75,7 +80,7 @@ recovery. The USB installer needs external storage and omits this restriction.
 the initial authorization decisions. The greeter and locked GNOME session
 block newly attached storage. Sign in and reconnect external devices to
 use them. GNOME can allow input devices, hubs and internal peripherals
-while locked. Check decisions with `sudo usbguard list-devices`.
+while locked. Check decisions with `run0 usbguard list-devices`.
 
 The [desktop policy](../os/usb.nix) gives active local sessions permission
 to change runtime parameters and authorize devices. This supports GNOME’s
@@ -125,11 +130,11 @@ uses a temporary root with the host's `/usr`. The name `volatile` selects
 [the supplied nspawn settings](../os/containers.nix).
 
 ```sh
-sudo systemd-nspawn -M volatile -D / --bind-user="$USER" -b systemd.firstboot=no
+run0 systemd-nspawn -M volatile -D / --bind-user="$USER" -b systemd.firstboot=no
 ```
 
 At the console, log in with the host user and password. From another host
-terminal, `sudo machinectl poweroff volatile` stops the container. The root
+terminal, `run0 machinectl poweroff volatile` stops the container. The root
 filesystem disappears. **Changes in the bound home persist.** Use this only
 for trusted code. `--bind-user` exposes the writable home and user record,
 including password material. This invocation shares the host network.
@@ -142,10 +147,10 @@ This example uses a mutable remote tag. Pick a trusted image and verify its
 provenance before running it with privileges.
 
 ```sh
-sudo importctl -m pull-oci quay.io/fedora/fedora:45 dev
-sudo systemd-nspawn --timezone=off -M dev dnf -y install make
-sudo systemd-nspawn --timezone=off -M dev make --version
-sudo systemd-nspawn --timezone=off -M dev
+run0 importctl -m pull-oci quay.io/fedora/fedora:45 dev
+run0 systemd-nspawn --timezone=off -M dev dnf -y install make
+run0 systemd-nspawn --timezone=off -M dev make --version
+run0 systemd-nspawn --timezone=off -M dev
 ```
 
 Type `exit` to stop the shell. The filesystem and installed packages remain
