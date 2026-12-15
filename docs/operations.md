@@ -182,7 +182,8 @@ Use `.#vm` for an already expanded test disk.
 Keep physical control during setup. Boot locally with Secure Boot enabled.
 The initrd creates encrypted `/var` and swap, provisions the home pool and
 enrolls the TPM. The root filesystem itself is temporary. Store documents
-inside your encrypted home.
+inside your encrypted home. On the Framework use the built-in keyboard.
+External USB devices can be unavailable during recovery.
 
 - **Enroll an additional disk recovery method immediately.** Choose the
   generated recovery key and record it securely off-device, or use a long,

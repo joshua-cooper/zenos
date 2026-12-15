@@ -1,9 +1,13 @@
 { pkgs, ... }:
 {
-  # Require DMA translation and synchronous invalidation on Intel.
   boot.kernelParams = [
+    # Stop DMA through PCI bridges during the handoff to the IOMMU.
+    "efi=disable_early_pci_dma"
     "intel_iommu=on"
     "iommu.strict=1"
+    # The keyboard uses i8042. Authorize only hardwired USB ports
+    # until USBGuard takes over. The installer needs external storage.
+    "usbcore.authorized_default=2"
   ];
   boot.initrd.availableKernelModules = [
     "nvme"

@@ -125,9 +125,14 @@ with a tested rescue path.
 - Check the firmware trust database, SHA-256 TPM event log, boot selection
   and recovery after a cold start. Run `bootctl status`, `systemd-analyze
   nvpcrs` and `sudo veritysetup status usr`. Expect a signed mapping.
-- Inspect `journalctl -b -k` for firmware or driver errors. Verify Intel
-  IOMMU translation, strict invalidation and USB4 device authorization.
-  Test the internal keyboard in the recovery wizard.
+- The Framework profile [disables DMA through PCI bridges during EFI handoff](https://github.com/torvalds/linux/blob/v7.3/drivers/firmware/efi/Kconfig#L197-L219).
+  Test boot from USB and NVMe with your firmware and dock. If devices stop
+  working during handoff, test a separately signed build without
+  `efi=disable_early_pci_dma` before committing to an installation.
+- Check `journalctl -b -k` for firmware or driver errors, Intel IOMMU
+  translation and strict invalidation. Test USB4 authorization and the
+  internal keyboard in the recovery wizard. Attach a USB drive before
+  power-on and while locked, then reconnect after signing in.
 - Exercise the panel, external displays, sleep and wake, charging, Wi-Fi,
   Bluetooth, speakers, microphone, camera, touchpad and fingerprint sensor.
   Test firmware updates only with backups and a working recovery method.

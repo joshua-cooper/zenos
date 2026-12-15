@@ -51,8 +51,9 @@ pkgs.writeShellApplication {
     fi
     exec bash ${./boot.sh} ${firmware}/OVMF_CODE.fd \
       -m 8192 -smp 4 -device intel-iommu -vga virtio -display "''${QEMU_DISPLAY:-gtk}" \
-      -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci \
-      -drive if=none,format=raw,file=disk.raw,id=root -device nvme,drive=root,serial=ZenVM,bootindex=2 \
+      -device qemu-xhci -device virtio-tablet-pci -nic user,model=virtio-net-pci \
+      -drive if=none,format=raw,file=disk.raw,id=root -device pcie-root-port,id=nvmeport \
+      -device nvme,bus=nvmeport,drive=root,serial=ZenVM,bootindex=2 \
       "''${usb[@]}"
   '';
 }

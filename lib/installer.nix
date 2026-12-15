@@ -11,7 +11,8 @@ let
   inherit (pkgs) lib;
   hardwareParam =
     param:
-    lib.any (prefix: lib.hasPrefix prefix param) [
+    param == "efi=disable_early_pci_dma"
+    || lib.any (prefix: lib.hasPrefix prefix param) [
       "console="
       "iommu="
       "iommu."

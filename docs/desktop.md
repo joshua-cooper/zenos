@@ -34,11 +34,15 @@ image.
 
 ## USB devices
 
-[USBGuard](https://usbguard.github.io/documentation/configuration) keeps
-devices already present at startup. The greeter and locked GNOME session
-block newly attached storage. Unlock and reconnect the device to use it.
-GNOME can allow input devices, hubs and internal peripherals while locked.
-Check decisions with `sudo usbguard list-devices`.
+The Framework profile starts Linux with [USB authorization](https://docs.kernel.org/usb/authorization.html)
+limited to ports reported as hardwired. Use the built-in keyboard for
+recovery. The USB installer needs external storage and omits this restriction.
+
+[USBGuard](https://usbguard.github.io/documentation/configuration) preserves
+the initial authorization decisions. The greeter and locked GNOME session
+block newly attached storage. Sign in and reconnect external devices to
+use them. GNOME can allow input devices, hubs and internal peripherals
+while locked. Check decisions with `sudo usbguard list-devices`.
 
 The [desktop policy](../os/usb.nix) gives active local sessions permission
 to change runtime parameters and authorize devices. This supports GNOME’s
