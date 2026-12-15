@@ -33,7 +33,7 @@ pkgs.writeShellApplication {
     chmod u+w "${release}.raw"
     hash=$(cat ${payload}/usrhash)
     systemd-repart --offline=yes --dry-run=no --definitions=${payload.definitions} \
-      --join-signature="$hash:$work/hash.p7s" --certificate="$keys/verity.crt" \
+      --seed="''${hash:0:32}" --join-signature="$hash:$work/hash.p7s" --certificate="$keys/verity.crt" \
       --split=yes --json=short "${release}.raw" > /dev/null
     veritysetup verify ${release}.usr-x86-64.*.raw ${release}.usr-x86-64-verity.*.raw "$hash"
 
