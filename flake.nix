@@ -19,6 +19,7 @@
       lib = { inherit mkImage; };
       packages.${system} = {
         guest = guest.toplevel;
+        payload = guest.payload;
         initrd = guest.initialRamdisk;
         tools = pkgs.buildEnv {
           name = "image-tools";

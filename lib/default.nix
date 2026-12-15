@@ -16,5 +16,9 @@ let
 in
 {
   inherit machine;
+  payload = import ./payload.nix {
+    inherit id version;
+    inherit (machine) pkgs config;
+  };
   inherit (machine.config.system.build) toplevel initialRamdisk;
 }
