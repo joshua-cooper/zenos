@@ -15,7 +15,7 @@ boot() {
   shift
   timeout -k 5s "${limit:-3m}" bash "$tests/boot.sh" "$firmware/OVMF_CODE.fd" \
     -m 4096 -smp 2 -nic none -display none -no-reboot \
-    -drive "if=virtio,format=raw,file=$image" "$@"
+    -drive "if=virtio,format=raw,file=$image" "$@" </dev/null
 }
 
 denied() {
