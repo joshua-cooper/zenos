@@ -57,7 +57,16 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
         --json=short "$out/payload.raw" > partitions.json
       jq -erj 'map(.roothash) | unique | select(length == 1) | .[0]' \
         partitions.json > "$out/usrhash"
-      test "$(wc -c < "$out/usrhash")" = 64
+      hash=$(<"$out/usrhash")
+      [[ $hash =~ ^[a-f0-9]{64}$ ]]
+      cat > "$out/ipe" <<EOF
+      policy_name=image policy_version=1.0.0
+      DEFAULT action=ALLOW
+      DEFAULT op=KMODULE action=DENY
+      DEFAULT op=FIRMWARE action=DENY
+      op=KMODULE dmverity_roothash=sha256:$hash action=ALLOW
+      op=FIRMWARE dmverity_roothash=sha256:$hash action=ALLOW
+      EOF
 
       cp ${UKI.Linux} "$out/linux"
       cp ${UKI.Initrd} "$out/initrd"
@@ -67,8 +76,8 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
       cp ${config.environment.etc."os-release".source} "$out/os-release"
       echo ${UKI.Uname} > "$out/uname"
       printf '%s rd.usrhash=%s' \
-        ${pkgs.lib.escapeShellArg UKI.Cmdline} "$(<"$out/usrhash")" > "$out/cmdline"
+        ${pkgs.lib.escapeShellArg UKI.Cmdline} "$hash" > "$out/cmdline"
       printf '%s rd.usrhash=%s' \
-        ${pkgs.lib.escapeShellArg installer.cmdline} "$(<"$out/usrhash")" > "$out/installer-cmdline"
+        ${pkgs.lib.escapeShellArg installer.cmdline} "$hash" > "$out/installer-cmdline"
     ''
 )

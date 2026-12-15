@@ -12,6 +12,7 @@
       util-linux
       cryptsetup
       keyutils
+      kmod
       diffutils
       jq
       sbsigntool
@@ -58,6 +59,14 @@
           .tpm2_pcrlock and (."tpm2-blob" | length) == 2'
       grep -F "[integrity]" /sys/kernel/security/lockdown
       grep -Fx Y /sys/module/module/parameters/sig_enforce
+      test "$(cat /sys/kernel/security/ipe/enforce)" = 1
+      test "$(cat /sys/kernel/security/ipe/policies/image/active)" = 1
+      test ! -d /sys/module/dummy
+      module=$(modinfo -n dummy)
+      cp "$module" /run/
+      if insmod "/run/$(basename "$module")"; then exit 1; fi
+      modprobe dummy
+      test -d /sys/module/dummy
       veritysetup status usr | grep -F 'verified (with signature)'
       grep -Fx Y /sys/module/dm_verity/parameters/require_signatures
       keyctl list %:.dm-verity | grep -F 'asymmetric:'

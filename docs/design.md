@@ -92,6 +92,24 @@ inside a homed home, never loose in the pool.
    system accounts on encrypted state. No filesystem table, activation
    scripts, overlay mount, runtime Nix daemon or store database are needed.
 
+### Firmware and kernel modules
+
+The signer uses the Secure Boot key to sign a Linux
+[Integrity Policy Enforcement](https://docs.kernel.org/admin-guide/LSM/ipe.html)
+policy containing the exact `/usr` hash. Both initrds require the kernel
+to accept this policy before using the image. Early drivers and firmware
+come from the signed initrd. Immediately before the switch to the host,
+the initrd activates the policy. Subsequent kernel module and firmware
+loads must come from that verified filesystem, even if another copy has
+a valid module signature. This requires IPE with dm-verity support and
+the UEFI platform keyring.
+
+This policy leaves userspace execution alone. A global executable allowlist
+such as [`RestrictFileSystemAccess=exec`](https://www.freedesktop.org/software/systemd/man/262/systemd-system.conf.html)
+would also block Flatpak applications on writable storage, development
+containers and just-in-time compilation. A privileged administrator can
+turn off IPE enforcement.
+
 ## Contents of /usr
 
 [The manifest](../lib/usr.nix) selects the system packages, kernel modules,

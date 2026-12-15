@@ -31,7 +31,7 @@ openssl x509 -in verity.crt -noout -fingerprint -sha256
 
 | Private key | Purpose | Public material |
 | --- | --- | --- |
-| `db.key` | Sign systemd-boot and UKIs | `db.crt`, or `db.cer` in DER form for firmware |
+| `db.key` | Sign systemd-boot, UKIs and the kernel integrity policy | `db.crt`, or `db.cer` in DER form for firmware |
 | `pcr.key` | Authorize the measured initrd phase | `pcr.pem` |
 | `verity.key` | Sign the root hash and release checksums | `verity.crt`, also needed by the installer |
 
@@ -111,7 +111,9 @@ public keys only.
 1. Ensure UEFI Secure Boot in user mode and TPM 2.0 with a SHA-256 bank are
    available. Add the public Secure Boot certificate (`db.cer` for DER) to
    the firmware **db** using a supported owner enrollment method. Check the
-   fingerprint. Preserve PK, KEK, dbx,
+   fingerprint. Linux needs the certificate in its platform keyring to
+   verify the integrity policy. Enrolling individual EFI file hashes alone
+   is insufficient. Preserve PK, KEK, dbx,
    existing trust needed for recovery and a way to restore the firmware
    settings. This project does not write firmware keys. If the firmware
    cannot add the certificate safely, stop here.

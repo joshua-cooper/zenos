@@ -21,6 +21,10 @@ in
     root = null;
     services.initrd-find-nixos-closure.enable = false;
     services.initrd-nixos-activation.enable = false;
+    # Until switch-root, modules and firmware come from the signed initrd.
+    services.initrd-switch-root.preStart = ''
+      echo 1 > /sys/kernel/security/ipe/policies/image/active
+    '';
     services.initrd-switch-root.serviceConfig = {
       ExecStart = lib.mkForce [ ];
       EnvironmentFile = lib.mkForce [ ];

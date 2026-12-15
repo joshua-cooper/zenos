@@ -9,6 +9,9 @@ let
   verify = pkgs.writeShellScript "verify-usr" ''
     set -euo pipefail
     [[ $(< /sys/module/dm_verity/parameters/require_signatures) == Y ]]
+    # Check the firmware keyring accepts the policy before installation or provisioning.
+    [[ $(< /sys/kernel/security/ipe/enforce) == 1 ]]
+    ${pkgs.coreutils}/bin/cat /ipe.p7b > /sys/kernel/security/ipe/new_policy
     cert=/etc/verity.d/release.crt
     ${openssl} x509 -in "$cert" -outform DER | ${keyctl} padd asymmetric "" %:.dm-verity
     ${keyctl} restrict_keyring %:.dm-verity
@@ -20,6 +23,7 @@ let
   '';
 in
 {
+  security.lsm = [ "ipe" ];
   boot.kernelParams = [
     "systemd.machine_id=firmware"
     "module.sig_enforce=1"
@@ -50,6 +54,7 @@ in
       verify
       openssl
       "${pkgs.coreutils}/bin/base64"
+      "${pkgs.coreutils}/bin/cat"
     ];
     services."systemd-veritysetup@usr" = {
       overrideStrategy = "asDropin";

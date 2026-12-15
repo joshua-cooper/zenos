@@ -37,8 +37,10 @@ truncate -s 16384 "${sig[0]}"
 "$tools/systemd-sbsign" sign --private-key="$keys/db.key" --certificate=db.crt \
     --output=BOOTX64.EFI "$payload/boot.efi"
 sbverify --cert db.crt BOOTX64.EFI
+openssl cms -sign -binary -noattr -nodetach -md sha256 -in "$payload/ipe" \
+    -inkey "$keys/db.key" -signer db.crt -outform DER -out ipe.p7b
 cp "$payload/usrhash" etc/verity.d/usrhash
-printf '%s\n' BOOTX64.EFI db.crt etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
+printf '%s\n' BOOTX64.EFI db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
     cpio -o -H newc --owner=0:0 > trust.cpio
 
 uki() {

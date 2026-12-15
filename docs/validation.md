@@ -53,7 +53,9 @@ The exit status is authoritative. Some guests fail deliberately.
 | `reset.log` and `retired-reset.log` | Recreate state, check the previous home and markers are gone and deny automatic unlock of the old disk |
 
 [The guest probe](../tests/probe.nix) checks more than boot success. It
-inspects kernel lockdown, signature enforcement, the sealed verity keyring,
+tries to load the same signed kernel module from writable storage and
+verified `/usr`. Only the latter must work. It inspects kernel lockdown,
+signature enforcement, the sealed verity keyring,
 TPM token fields, encrypted swap, systemd measurements and identity. It
 compares the machine-specific `/var` partition UUID with systemd's expected
 value and verifies the temporary root mount. The test also
