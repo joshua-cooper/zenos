@@ -6,6 +6,7 @@
     after = [
       "multi-user.target"
       "systemd-bless-boot.service"
+      "image-commit.service"
     ];
     path = with pkgs; [
       util-linux
@@ -25,7 +26,12 @@
       set -eux
       bootctl status --no-pager
       bootctl is-installed
-      if systemctl is-failed systemd-bless-boot.service; then exit 1; fi
+      if systemctl is-failed systemd-bless-boot.service image-commit.service; then exit 1; fi
+      if test -f /run/defer-commit; then
+        test -d /var/lib/image-pending/2
+      else
+        test ! -d /var/lib/image-pending/${config.system.image.version}
+      fi
       test -s /run/image/efi/systemd-bootx64.efi.signed
       sbverify --cert /run/image/db.crt /boot/EFI/BOOT/BOOTX64.EFI
       sbverify --cert /run/image/db.crt /boot/EFI/systemd/systemd-bootx64.efi

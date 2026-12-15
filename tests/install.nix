@@ -1,6 +1,10 @@
 installer:
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
+  # Release two loses the chance to commit until its second good boot.
+  systemd.services.systemd-bless-boot.serviceConfig.ExecStartPost =
+    "${pkgs.coreutils}/bin/touch /run/defer-commit";
+  systemd.services.image-commit.unitConfig.ConditionPathExists = [ "!/run/defer-commit" ];
   systemd.services.image-probe.script = lib.mkBefore ''
     if test -b /dev/vdc; then
       install_disk() {

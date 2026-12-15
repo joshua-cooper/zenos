@@ -26,7 +26,9 @@ let
   '';
   policy = pkgs.writeShellScriptBin "image-policy" ''
     set -eu
+    ${pkgs.diffutils}/bin/cmp /run/systemd/pcrlock.json /boot/loader/pcrlock.json
     ${makePolicy} /boot/loader/pcrlock.json ${current} "$@"
+    ${pkgs.coreutils}/bin/sync -f /boot
     ${pkgs.coreutils}/bin/cp /boot/loader/pcrlock.json /run/systemd/pcrlock.json
   '';
   prepare = pkgs.writeShellScript "prepare-image-policy" ''

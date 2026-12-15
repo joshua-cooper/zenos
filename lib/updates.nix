@@ -7,6 +7,7 @@
 }:
 let
   inherit (config.systemd) package;
+  pending = "image-pending/${config.system.image.version}";
   # An explicit source keeps local releases usable before there is a server.
   transfer = pattern: target: {
     Transfer.ProtectVersion = "%A";
@@ -57,13 +58,37 @@ in
   # A failed boot must leave systemd-boot's attempt counter in place.
   systemd.additionalUpstreamSystemUnits = [ "systemd-boot-check-no-failures.service" ];
   systemd.services.systemd-boot-check-no-failures.requiredBy = [ "boot-complete.target" ];
+  # The bless generator only runs its service for a counted boot. Remember
+  # unfinished work across a power cut after the entry has been renamed.
   systemd.services.systemd-bless-boot.serviceConfig = {
-    # Expose only the signed binary to bootctl in this service's namespace.
-    BindReadOnlyPaths = "/run/image/efi:${package}/lib/systemd/boot/efi";
-    ExecStartPost = [
-      "${config.system.build.imagePolicy}/bin/image-policy"
-      "${package}/bin/bootctl --variables=no --graceful update"
+    StateDirectory = pending;
+    ExecStartPre = "${pkgs.coreutils}/bin/sync -f /var/lib/${pending}";
+  };
+  systemd.services.image-commit = {
+    description = "Commit the booted image";
+    wantedBy = [ "basic.target" ];
+    requires = [ "boot-complete.target" ];
+    after = [
+      "boot-complete.target"
+      "systemd-bless-boot.service"
     ];
+    before = [ "shutdown.target" ];
+    conflicts = [ "shutdown.target" ];
+    unitConfig = {
+      DefaultDependencies = false;
+      ConditionPathExists = [ "/var/lib/${pending}" ];
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      # Only expose a boot manager authenticated by this UKI to bootctl.
+      BindReadOnlyPaths = "/run/image/efi:${package}/lib/systemd/boot/efi";
+      ExecStart = [
+        "${config.system.build.imagePolicy}/bin/image-policy"
+        "${package}/bin/bootctl --variables=no --graceful update"
+        "${pkgs.coreutils}/bin/sync -f /boot"
+        "${pkgs.coreutils}/bin/rmdir /var/lib/${pending}"
+      ];
+    };
   };
 
   environment.etc = lib.mapAttrs' (

@@ -1,6 +1,10 @@
 source=${1:?usage: image-update DIRECTORY-OR-HTTPS-URL}
 exec 9>/run/image/update.lock
 flock -n 9 || { echo "Another update is in progress" >&2; exit 1; }
+if test -d "/var/lib/image-pending/$current"; then
+    echo "Finish image-commit.service before installing another release" >&2
+    exit 1
+fi
 work=$(mktemp -d /var/tmp/update.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
