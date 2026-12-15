@@ -45,7 +45,7 @@ pkgs.writeShellApplication {
       --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
       --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline}" usrhash=$hash systemd.verity_usr_options=root-hash-signature=auto,tpm2-measure-nvpcr=yes" --os-release=${UKI.OSRelease} \
       --tools=${pkgs.systemdUkify}/lib/systemd --pcr-banks=sha256 \
-      --pcr-private-key="$keys/pcr.key" --phases=enter-initrd \
+      --pcr-private-key="$keys/pcr.key" --phases=enter-initrd --sign-initrd-pcrs \
       --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \
       --output="${release}.efi"
     sbsign --key "$keys/db.key" --cert "$keys/db.crt" --output BOOTX64.EFI \

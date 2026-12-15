@@ -16,9 +16,18 @@ let
   swapSize = "${toString swapGiB}G";
 in
 {
-  boot.initrd.luks.forceLuksSupportInInitrd = true;
+  # Open swap before the signed enter-initrd policy expires.
+  boot.initrd.luks.devices.swap = {
+    device = "/dev/disk/by-designator/swap-luks";
+    crypttabExtraOpts = [
+      "tpm2-device=auto"
+      "headless"
+      "x-initrd.attach"
+    ];
+  };
   boot.initrd.systemd = {
     tpm2.enable = true;
+    contents."/usr/lib/nvpcr".source = "${package}/lib/nvpcr";
     tpm2.pcrphases.enable = true;
     additionalUpstreamUnits = [
       "initrd-usr-fs.target"
