@@ -1,4 +1,4 @@
-"""Invalidate the CMS signature without damaging the partition JSON or hash."""
+"""Corrupt either the first data block or the detached signature in a test VM."""
 import base64
 import json
 import subprocess
@@ -12,6 +12,14 @@ with open("disk.raw", "r+b") as disk:
     part, = (p for p in table["partitions"] if p.get("name") == sys.argv[1])
     offset = part["start"] * table["sectorsize"]
     disk.seek(offset)
+    if not part["name"].endswith("_verity_sig"):
+        # Flip padding so blkid still sees EROFS and dm-verity catches the error.
+        byte = disk.read(1)[0]
+        disk.seek(offset)
+        disk.write(bytes([byte ^ 1]))
+        sys.exit()
+
+    # Leave the signature partition's JSON and hash intact.
     encoded = disk.read(part["size"] * table["sectorsize"])
     signature = json.loads(encoded.rstrip(b"\0"))["signature"].encode()
     der = bytearray(base64.b64decode(signature, validate=True))

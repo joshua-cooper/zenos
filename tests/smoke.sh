@@ -19,12 +19,12 @@ boot() {
 }
 
 denied() {
-  # A failed assertion leaves the guest waiting in the initrd.
-  limit=25s boot ../installer.raw >"$1.log" 2>&1 || test "$?" = 124
-  grep -F 'Assertion failed for Integrity Protection Setup for usr' "$1.log"
+  # A failed device or assertion can leave the guest waiting in the initrd.
+  limit=25s boot disk.raw >"$1.log" 2>&1 || test "$?" = 124
+  grep -Fm1 "$2" "$1.log"
   if grep -Fq 'Starting Repartition Root Disk' "$1.log"; then exit 1; fi
   # QEMU may still be closing its drives after timeout signals the wrapper.
-  flock -w 10 vm.lock sfdisk --json ../installer.raw | cmp original -
+  flock -w 10 vm.lock sfdisk --json disk.raw | cmp original -
 }
 
 # A separate installer VM writes the test disk through a block device.
@@ -40,12 +40,16 @@ mkdir live
   mkdir untrusted
   (
     cd untrusted
-    sfdisk --json ../installer.raw >original
+    cp --reflink=auto ../installer.raw disk.raw
+    sfdisk --json disk.raw >original
+    assertion='Assertion failed for Integrity Protection Setup for usr'
     cp "$firmware/OVMF_VARS.fd" vars.fd
     chmod u+w vars.fd
-    denied no-secure-boot
+    denied no-secure-boot "$assertion"
     cp ../vars.fd vars.fd
-    VM_TPM=no denied no-tpm
+    VM_TPM=no denied no-tpm "$assertion"
+    python3 "$tests/tamper.py" zen_2
+    denied bad-usr 'data block 0 is corrupted'
   )
   boot installer.raw -drive if=virtio,format=raw,file=media.raw,readonly=on \
     -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
