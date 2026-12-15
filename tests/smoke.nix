@@ -8,6 +8,7 @@ pkgs.writeShellApplication {
   name = "smoke";
   runtimeInputs = with pkgs; [
     coreutils
+    diffutils
     openssl
     python3
     python3Packages.virt-firmware
@@ -32,9 +33,16 @@ pkgs.writeShellApplication {
     boot() {
       local image=$1
       shift
-      timeout 3m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd \
+      timeout -k 5s "''${limit:-3m}" bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd \
         -m 4096 -smp 2 -nic none -display none -no-reboot \
         -drive "if=virtio,format=raw,file=$image" "$@"
+    }
+    denied() {
+      # A failed assertion leaves the guest waiting in the initrd.
+      limit=25s boot ../installer.raw >"$1.log" 2>&1 || test "$?" = 124
+      grep -F 'Assertion failed for Integrity Protection Setup for usr' "$1.log"
+      if grep -Fq 'Starting Repartition Root Disk' "$1.log"; then exit 1; fi
+      sfdisk --json ../installer.raw | cmp original -
     }
     # A separate installer VM writes the test disk through a block device.
     mkfs.ext4 -q -F disk.raw 16G
@@ -45,6 +53,17 @@ pkgs.writeShellApplication {
       mkfs.ext4 -q -d ../release -F media.raw 800M
       assemble ../keys/verity.crt ../next installer.raw
       truncate -s 16G installer.raw
+      sfdisk --relocate gpt-bak-std installer.raw
+      mkdir untrusted
+      (
+        cd untrusted
+        sfdisk --json ../installer.raw >original
+        cp ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd vars.fd
+        chmod u+w vars.fd
+        denied no-secure-boot
+        cp ../vars.fd vars.fd
+        VM_TPM=no denied no-tpm
+      )
       boot installer.raw -drive if=virtio,format=raw,file=media.raw,readonly=on \
         -drive if=virtio,format=raw,file=../disk.raw >installer.log 2>&1
       grep -F 'Expected an unused' installer.log
