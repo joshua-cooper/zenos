@@ -1,6 +1,7 @@
 {
   id,
   version,
+  slotGiB,
   swapGiB,
 }:
 {
@@ -29,7 +30,7 @@ in
 {
   imports = [
     ./verity.nix
-    (import ./updates.nix { inherit id; })
+    (import ./updates.nix { inherit id slotGiB; })
     (import ./state.nix { inherit id swapGiB; })
   ];
   system = {

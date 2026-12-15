@@ -15,7 +15,10 @@ let
   machine = nixpkgs.lib.nixosSystem {
     system = "x86_64-linux";
     modules = modules ++ [
-      (import ./boot.nix { inherit id version swapGiB; })
+      (import ./boot.nix {
+        inherit id version;
+        inherit slotGiB swapGiB;
+      })
     ];
   };
   inherit (machine) pkgs;

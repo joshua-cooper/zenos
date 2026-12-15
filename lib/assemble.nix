@@ -6,7 +6,7 @@
 pkgs.writeShellApplication {
   name = "assemble";
   runtimeInputs = with pkgs; [
-    (import ./stage.nix { inherit pkgs; })
+    (import ./stage.nix { inherit pkgs slotGiB; })
     systemd
     coreutils
     dosfstools

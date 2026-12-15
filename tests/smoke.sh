@@ -5,6 +5,7 @@ bash "$tests/keys.sh"
 "$signFirst" keys release
 "$signSecond" keys next
 "$signThird" keys third
+bash "$tests/verify.sh"
 mkfs.ext4 -q -d next -F update.raw 800M
 mkfs.ext4 -q -d third -F reuse.raw 800M
 bash "$tests/firmware.sh" "$firmware/OVMF_VARS.fd" keys/db.crt
