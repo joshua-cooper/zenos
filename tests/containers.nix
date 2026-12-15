@@ -7,6 +7,8 @@ let
     findmnt -rn -M /usr -t erofs -O ro
     test -s /etc/ssl/certs/ca-certificates.crt
     test -x /run/current-system/sw/bin/bash
+    test -s /etc/nsswitch.conf
+    if ${pkgs.pamtester}/bin/pamtester login tester authenticate <<< wrong; then exit 1; fi
     ${pkgs.pamtester}/bin/pamtester login tester authenticate acct_mgmt open_session \
       < "$CREDENTIALS_DIRECTORY/pam.test"
     systemctl is-active "user@$(id -u tester).service"

@@ -12,11 +12,16 @@ let
     export LD_LIBRARY_PATH=${package}/lib
     exec ${config.security.pam.package}/bin/unix_chkpwd "$@"
   '';
-  # The default PAM search directory only contains Linux-PAM modules.
-  login = pkgs.concatText "login" [
-    "${package}/share/factory/etc/pam.d/other"
-    (pkgs.writeText "session" "session required ${package}/lib/security/pam_systemd.so\n")
-  ];
+  # Bound accounts authenticate against the host record. The container
+  # must not change its password or require a second homed daemon.
+  login = pkgs.writeText "login" ''
+    auth     required pam_unix.so
+    account  required pam_nologin.so
+    account  required pam_unix.so
+    password required pam_deny.so
+    session  required pam_unix.so
+    session  required ${package}/lib/security/pam_systemd.so
+  '';
   # Use vendor defaults in place of host accounts and hardware units.
   defaults = pkgs.linkFarm "volatile-defaults" {
     "os-release" = config.environment.etc."os-release".source;
@@ -57,6 +62,8 @@ in
   # The kernel-specific build includes the BPF programs for managed user
   # namespaces and mounting layered OCI images in them.
   systemd.package = config.boot.kernelPackages.systemd;
+  # tmpfiles seeds the volatile /etc, including nsswitch.conf.
+  environment.pathsToLink = [ "/share/factory" ];
   systemd.additionalUpstreamSystemUnits = [
     "systemd-nsresourced.service"
     "systemd-nsresourced.socket"
