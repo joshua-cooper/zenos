@@ -43,7 +43,6 @@ pkgs.writeShellApplication {
     grep -F ']: PASS 1 again' install.log
 
     # Exhaust the new entry's boot attempts before blessing it.
-    cp --reflink=auto disk.raw good.raw
     python3 ${./tamper.py} zen_2_verity_sig
     for attempt in 1 2 3; do
       boot disk.raw >"broken-$attempt.log" 2>&1
@@ -53,7 +52,8 @@ pkgs.writeShellApplication {
     boot disk.raw >fallback.log 2>&1
     grep -F ']: PASS 1 again' fallback.log
 
-    mv good.raw disk.raw
+    boot disk.raw -drive "$media" >repair.log 2>&1
+    grep -F ']: PASS 1 again' repair.log
     boot disk.raw >after.log 2>&1
     grep -F ']: PASS 2 again' after.log
     grep -F "Marked boot as 'good'" after.log
