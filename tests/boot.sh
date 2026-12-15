@@ -10,7 +10,7 @@ firmware=$1
 image=$2
 shift 2
 if [[ ! -e uuid ]]; then uuidgen > uuid; fi
-qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host,-waitpkg -m 4096 -smp 2 \
+qemu-system-x86_64 -machine q35,accel=kvm,smm=on,kernel-irqchip=split -cpu host -m 4096 -smp 2 \
     -uuid "$(<uuid)" \
     -object main-loop,id=main,thread-pool-min=2 \
     -global driver=cfi.pflash01,property=secure,value=on \
