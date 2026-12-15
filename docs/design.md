@@ -105,9 +105,10 @@ TPM or firmware changes.
    manifest, checks their digests, the image ID, version, PCR key and EFI
    signatures. It allows the current and candidate UKIs in the TPM policy.
 2. [sysupdate](https://www.freedesktop.org/software/systemd/man/262/systemd-sysupdate.html)
-   protects the running `IMAGE_VERSION` with `%A`. It installs the signature,
+   protects the running `IMAGE_VERSION` with `%A`. It clears the inactive
+   slot, including partial or exhausted transfers, installs the signature,
    tree and filesystem and publishes the UKI last. The new boot has three
-   tries. An exhausted release can be vacuumed and reinstalled.
+   tries.
 3. The boot success path checks for failed system units before blessing.
    An encrypted marker keeps track of a pending commit across a restart.
    After blessing, `image-commit.service` narrows the TPM policy to the

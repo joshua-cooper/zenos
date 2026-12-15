@@ -26,11 +26,8 @@ sbverify --cert /run/image/db.crt "${uki[0]}"
 sbverify --cert /run/image/db.crt "$work/release/BOOTX64.EFI"
 transfer=("$sysupdate" --transfer-source="$work/release")
 "${transfer[@]}" list "$version"
-# An exhausted release is still "installed" to sysupdate. Drop it before
-# retrying, with the running version protected by every transfer.
-exhausted=("/boot/EFI/Linux/${id}_${version}"+0*.efi)
-if test -f "${exhausted[0]}"; then
-    "${transfer[@]}" --instances-max=1 vacuum
-fi
 image-policy "${uki[0]}"
+# Always replace the inactive slot from the verified files, including
+# partially acquired or exhausted entries. ProtectVersion pins this boot.
+"${transfer[@]}" --instances-max=1 vacuum
 "${transfer[@]}" update "$version"
