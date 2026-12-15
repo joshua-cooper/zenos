@@ -53,15 +53,17 @@ readlink signer
 
 The signing closure includes the unsigned filesystem, tree, boot components
 and tools. For a separate station, transfer that closure as described below.
-Run the signer on the offline machine, passing a **new** output directory.
+Run the signer on the offline machine, passing a **new** release directory
+and a **new** filename for the USB image.
 
 ```sh
-"$path/bin/sign-release" /secure/keys /out/zenos-1
+"$path/bin/sign-release" /secure/keys /out/zenos-1 /out/zenos-1-usb.raw
 ```
 
 Here `path` is the authenticated store path from `readlink signer`. A trusted
-offline builder can run `result/bin/sign-release` directly. On failure use a
-fresh destination. Publish the **contents** of the output directory together,
+offline builder can run `result/bin/sign-release` directly. Omit the final
+argument for an update alone. On failure use fresh destinations.
+Publish the **contents** of the output directory together,
 including `SHA256SUMS` and `SHA256SUMS.p7s`. Preserve the exact file names.
 Authenticate `verity.crt` independently of the supplied directory or server.
 
@@ -102,24 +104,49 @@ nix store verify --recursive --sigs-needed 1 --trusted-public-keys "$pub" "$path
 ## Install
 
 **Installing erases a whole disk.** Back up all data, test restoration and
-keep an independently bootable rescue system. Use a trusted live Linux
-environment with Nix and a matching build of `.#install`. The install tool
-does not need access to signing keys. Build or copy it before disconnecting
-from the network.
+keep an independently bootable rescue system. Test the signed USB installer
+on a spare target before relying on it. The installer runs offline with
+public keys only.
 
 1. Ensure UEFI Secure Boot in user mode and TPM 2.0 with a SHA-256 bank are
-   available. Add the public `db.crt` to the firmware **db** using a supported
-   owner enrollment method. Check the fingerprint. Preserve PK, KEK, dbx,
+   available. Add the public Secure Boot certificate (`db.cer` for DER) to
+   the firmware **db** using a supported owner enrollment method. Check the
+   fingerprint. Preserve PK, KEK, dbx,
    existing trust needed for recovery and a way to restore the firmware
    settings. This project does not write firmware keys. If the firmware
    cannot add the certificate safely, stop here.
-2. Verify the backups and identify the target by model, serial and stable
-   path. Unmount all its partitions and deactivate swap and other users of
-   the disk. Keep the live system and the release on separate storage.
-3. Use a whole disk with 512-byte logical sectors. For the laptop profile
+2. Identify the target by model, serial and size. Disconnect unrelated drives.
+   Use a whole disk with 512-byte logical sectors. For the laptop profile
    allow at least 156 GiB total, preferably much more for apps and homes.
-   Provide working space for staging and a sparse disk image, for example
-   on an external filesystem with 35 GiB free.
+
+### Boot the signed USB image
+
+1. Choose a disposable USB drive larger than the `*-usb.raw` file. In
+   [GNOME Disks](https://os.gnome.org/docs/install.html), select the **USB device**
+   and choose **Restore Disk Image**. Write the raw image. This overwrites
+   the USB drive. Let it finish and eject it.
+   Keep the signing keys on the offline station.
+2. Boot the USB drive from the UEFI boot menu with Secure Boot enabled.
+   The installer checks the full image before asking for a destination.
+   Compare the listed disks with your records. An empty destination cancels.
+3. Enter the whole-disk path exactly as shown. Press Enter for the default
+   128 GiB swap or type a whole number of GiB. Check the displayed partitions
+   and type the exact `ERASE` confirmation only for the intended disk.
+4. Wait for verification and the **Installed** message. Press Enter to power
+   off, remove the USB and boot the installed disk. If verification fails,
+   investigate the media and disk before attempting another install.
+
+The installer leaves space for [first boot](#first-boot) and installs
+`EFI/BOOT/BOOTX64.EFI`. Some firmware needs an explicit boot entry for
+`EFI/systemd/systemd-bootx64.efi`. The provisioning hint cannot resize an
+existing swap partition.
+
+### Alternative live Linux installation
+
+Use a trusted live Linux system with Nix and a matching build of `.#install`.
+Unmount all target partitions, disable swap on the target and stop any other
+users of the disk. Keep the release and temporary files on separate storage.
+Allow room for a staged release and sparse disk image, for example 35 GiB.
 
 ```sh
 nix build .#install -o result-install
@@ -128,18 +155,9 @@ sudo env TMPDIR=/mnt/scratch result-install/bin/install-image \
   /trusted/verity.crt /mnt/releases/zenos-1 /dev/disk/by-id/REPLACE-ME
 ```
 
-Check the resolved disk in the prompt before entering the exact `ERASE`
-confirmation. Repartitioning is destructive and can fail partway through.
-The installer leaves free space for the first verified boot to provision.
-It installs the removable-media boot path `EFI/BOOT/BOOTX64.EFI`. Choose
-the new disk in the UEFI boot menu. Some firmware needs an explicit boot
-entry for `EFI/systemd/systemd-bootx64.efi`.
-
-The Framework default is 128 GiB of swap. Append a fourth positional
-argument to `install-image` or `assemble` to set a different whole number of
-GiB for this disk. For example, append `32` for 32 GiB. The initrd sizes
-the new encrypted partition on first boot. Changing the provisioning hint
-later cannot resize an existing partition.
+Check the resolved disk before entering the exact `ERASE` confirmation.
+Append a fourth argument to `install-image` or `assemble` to set the swap
+size in GiB, for example `32`.
 
 To produce a **file only**, use the matching assembler with a new filename.
 

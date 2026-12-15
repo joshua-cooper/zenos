@@ -12,7 +12,8 @@ with Secure Boot, a measured boot log, TPM 2.0 and 512-byte logical sectors.
 | Phase | Inputs | Output |
 | --- | --- | --- |
 | [Nix build](../lib/payload.nix) | System closure, kernel, initrd | Compressed EROFS, dm-verity tree, root hash, unsigned boot pieces |
-| [Offline signing](../lib/sign.nix) | Payload and private keys | Joined signature, split partitions, signed UKI and boot manager, signed manifest |
+| [Offline signing](../lib/sign.nix) | Payload and private keys | Joined signature, split partitions, signed UKI and boot manager, signed manifest, optional USB image |
+| [USB installation](../lib/installer.nix) | Signed installer, verified USB partitions, unused disk | New ESP, populated A and empty B |
 | [Assembly](../lib/layout.nix) | Verified release and public certificate | New GPT, ESP, populated A and empty B |
 | [Installation](../lib/install.nix) | Assembled image, unused disk | Partitions copied with room for machine state |
 | [Initrd](../lib/state.nix) | Verified OS, TPM, free disk space | Encrypted root and swap, home pool, local identity |
@@ -23,6 +24,17 @@ signature until `systemd-repart --join-signature` can run offline. The kernel
 command line is constructed with the actual root hash before the UKI is
 signed. The Nix build never receives the private keys. Machine-specific
 randomness is generated during assembly or provisioning.
+
+The optional USB image has a 260 MiB ESP with an installer UKI at the
+UEFI fallback path. Its other partitions hold just one compact release.
+The installer UKI carries the signed target EFI files, its own initrd
+and the public trust material. It shares the host kernel, early microcode
+and verity checks. It has no PCR 11 signature authorizing state unlock.
+An explicit [repart layout](../lib/layout.nix) uses
+[`CopyBlocks=auto`](https://www.freedesktop.org/software/systemd/man/262/repart.d.html)
+to copy the authenticated release from the boot disk. It verifies the
+source before disk selection and reads the destination back after writing.
+No installation code runs during ordinary boots.
 
 ### Laptop layout
 

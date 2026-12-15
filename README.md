@@ -34,17 +34,25 @@ For the headless integration suite use a separate, **new** directory.
 nix run .#smoke -- "$HOME/zenos-test"
 ```
 
-The suite installs to a virtual disk, breaks an update, checks automatic
+The suite boots a signed USB installer, installs to a virtual disk,
+breaks an update, checks automatic
 fallback and repair, replays a pre-update disk against the updated TPM,
 reuses a slot and resets the machine. It also boots a volatile container from
 the host OS. The test creates private keys that must never be used on hardware.
 
-## Build and operate
+## Build a release and USB installer
 
 ```sh
 nix build
-ls result/bin
+result/bin/sign-release /secure/keys /out/zenos-1 /out/zenos-1-usb.raw
 ```
+
+Run the second command on a trusted offline machine after
+[preparing the keys](docs/operations.md#prepare-the-signing-station-once).
+It makes the update files and a bootable USB image. Omit the last argument
+for an update alone. The installer runs without a network or a Nix installation.
+Read the [disk and firmware requirements](docs/operations.md#install)
+before writing any media.
 
 The result contains `sign-release`, `assemble` and `install-image`. Each is also
 available on its own as `.#sign`, `.#assemble` and `.#install`. Build
