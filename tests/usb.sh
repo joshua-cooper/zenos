@@ -14,12 +14,15 @@ ukify inspect installer.efi --json=short | jq -e '
 ukify inspect ../release/zen_1.efi --json=short |
   jq -e '.".pcrsig" != null and .".pcrpkey" != null' >/dev/null
 
-# Keep both disks connected. The two copies have identical /usr UUIDs.
+# Simulate writing to a larger, writable USB drive. Keep it connected
+# on first boot, when both disks have identical /usr UUIDs.
+cp --reflink=auto ../usb.raw disk.raw
+truncate -s 4G disk.raw
 truncate -s 16G target.raw
 boot() {
   timeout -k 5 2m bash "$tests/boot.sh" "$firmware/OVMF_CODE.fd" \
     -m 4096 -smp 2 -nic none -display none -no-reboot \
-    -device qemu-xhci -drive if=none,format=raw,file=../usb.raw,id=usb,readonly=on \
+    -device qemu-xhci -drive if=none,format=raw,file=disk.raw,id=usb \
     -device usb-storage,drive=usb,bootindex="$1" \
     -drive if=none,format=raw,file=target.raw,id=target \
     -device virtio-blk-pci,drive=target,bootindex="$((3 - $1))"
@@ -31,21 +34,30 @@ answer() {
   until grep -qF "$1" "$log"; do kill -0 "$pid"; sleep .2; done
   printf '%s\n' "$2" >&3
 }
-install() {
+dialog() {
   local log=$1 pid
+  shift
   : > "$log"
   boot 1 <&3 >"$log" 2>&1 &
   pid=$!
-  answer 'Destination disk' /dev/vda
-  answer 'Swap in GiB' 2
-  answer 'Type ERASE' "$2"
+  while (( $# )); do answer "$1" "$2"; shift 2; done
   answer 'Press Enter' ''
   wait "$pid"
 }
-install cancel.log 'ERASE /dev/sda'
+# Leave the superblock intact to exercise the full media check.
+python3 "$tests/tamper.py" zen_1 8388608
+dialog corrupt.log
+grep -F 'Verification failed' corrupt.log
+if grep -Fq 'Destination disk' corrupt.log; then exit 1; fi
+python3 "$tests/tamper.py" zen_1 8388608
+
+dialog source.log 'Destination disk' /dev/sda
+grep -F 'Expected an unused' source.log
+target=('Destination disk' /dev/vda 'Swap in GiB' 2 'Type ERASE')
+dialog cancel.log "${target[@]}" 'ERASE /dev/sda'
 grep -F 'Confirmation did not match' cancel.log
 test "$(stat -c %b target.raw)" = 0
-install install.log 'ERASE /dev/vda'
+dialog install.log "${target[@]}" 'ERASE /dev/vda'
 grep -F 'Installed zen_1 on /dev/vda' install.log
 boot 2 </dev/null >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
