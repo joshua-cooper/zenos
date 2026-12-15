@@ -34,13 +34,21 @@ sig=("$release".usr-x86-64-verity-sig.*.raw)
 test "$(stat -c %s "${sig[0]}")" -le 16384
 truncate -s 16384 "${sig[0]}"
 
-"$tools/systemd-sbsign" sign --private-key="$keys/db.key" --certificate=db.crt \
-    --output=BOOTX64.EFI "$payload/boot.efi"
-sbverify --cert db.crt BOOTX64.EFI
+sign_efi() {
+    "$tools/systemd-sbsign" sign --private-key="$keys/db.key" --certificate=db.crt \
+        --output="$2" "$1"
+    sbverify --cert db.crt "$2"
+}
+sign_efi "$payload/boot.efi" BOOTX64.EFI
+efi=(BOOTX64.EFI)
+if [[ -f $payload/fwupdx64.efi ]]; then
+    sign_efi "$payload/fwupdx64.efi" fwupdx64.efi.signed
+    efi+=(fwupdx64.efi.signed)
+fi
 openssl cms -sign -binary -noattr -nodetach -md sha256 -in "$payload/ipe" \
     -inkey "$keys/db.key" -signer db.crt -outform DER -out ipe.p7b
 cp "$payload/usrhash" etc/verity.d/usrhash
-printf '%s\n' BOOTX64.EFI db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
+printf '%s\n' "${efi[@]}" db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
     cpio -o -H newc --owner=0:0 > trust.cpio
 
 uki() {

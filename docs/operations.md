@@ -31,7 +31,7 @@ openssl x509 -in verity.crt -noout -fingerprint -sha256
 
 | Private key | Purpose | Public material |
 | --- | --- | --- |
-| `db.key` | Sign systemd-boot, UKIs and the kernel integrity policy | `db.crt`, or `db.cer` in DER form for firmware |
+| `db.key` | Sign systemd-boot, UKIs, the kernel integrity policy and the optional fwupd EFI helper | `db.crt`, or `db.cer` in DER form for firmware |
 | `pcr.key` | Authorize the measured initrd phase | `pcr.pem` |
 | `verity.key` | Sign the root hash and release checksums | `verity.crt`, also needed by the installer |
 
@@ -237,6 +237,19 @@ and the TPM policy committed, the previous version loses automatic unlock.
 A deferred commit is retried on a later boot. Resolve failed units first.
 Do not use `systemd-sysupdate` directly, as that bypasses verification and
 the policy transition in `image-update`.
+
+### Firmware updates
+
+The Framework profile includes [fwupd](https://github.com/fwupd/fwupd/blob/2.1.10/plugins/uefi-capsule/README.md).
+Some firmware can consume update capsules directly from the ESP. For systems
+that require an EFI helper, the offline signer includes a signed copy in
+the UKI. fwupd can use it with the enrolled certificate and no shim.
+Check device support with `fwupdmgr get-devices`.
+
+Connect power and complete any pending OS update before updating firmware.
+Keep the recovery key and signed installer available. Changes to firmware
+or Secure Boot policy can require recovery and resealing. Verify trust
+settings again before entering a recovery key.
 
 ## Recover TPM unlock
 

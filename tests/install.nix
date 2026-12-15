@@ -1,6 +1,8 @@
 installer:
 { lib, pkgs, ... }:
 {
+  services.fwupd.enable = true;
+
   # A counted boot with a failed system unit must remain unblessed.
   systemd.services.test-boot-health = {
     wantedBy = [ "multi-user.target" ];
@@ -18,6 +20,8 @@ installer:
   systemd.services.image-commit.unitConfig.ConditionPathExists = [ "!/run/defer-commit" ];
   systemd.services.image-probe.script = lib.mkBefore ''
     if test -b /dev/vdc; then
+      sbverify --cert /run/image/db.crt /run/fwupd-efi/fwupdx64.efi.signed
+      systemctl start fwupd.service
       install_disk() {
         ${installer}/bin/install-image /run/image/verity.crt /run/release "$@"
       }

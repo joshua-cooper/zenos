@@ -73,6 +73,9 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
       cp ${installer.initrd} "$out/installer-initrd"
       cp ${UKI.Stub} "$out/stub.efi"
       cp ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi "$out/boot.efi"
+      ${pkgs.lib.optionalString config.services.fwupd.enable ''
+        cp ${config.services.fwupd.package.fwupd-efi}/libexec/fwupd/efi/fwupdx64.efi "$out/"
+      ''}
       cp ${config.environment.etc."os-release".source} "$out/os-release"
       echo ${UKI.Uname} > "$out/uname"
       printf '%s rd.usrhash=%s' \

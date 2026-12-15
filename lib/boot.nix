@@ -34,6 +34,13 @@ in
   networking.hostName = lib.mkDefault "";
   services.resolved.enable = lib.mkDefault true;
   documentation.nixos.enable = false;
+  # Firmware trusts our db key directly, including for capsule updates.
+  services.fwupd.uefiCapsuleSettings = lib.mkIf config.services.fwupd.enable {
+    DisableShimForSecureBoot = true;
+  };
+  boot.initrd.systemd.tmpfiles.settings.image = lib.mkIf config.services.fwupd.enable {
+    "/run/fwupd-efi/fwupdx64.efi.signed".C.argument = "/fwupdx64.efi.signed";
+  };
   environment.profiles = lib.mkForce [ "/usr" ];
   environment.variables.NIXPKGS_CONFIG = lib.mkForce null;
   environment.sessionVariables.XDG_DATA_DIRS = lib.optionals config.services.flatpak.enable [
