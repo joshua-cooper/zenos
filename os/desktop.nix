@@ -15,14 +15,22 @@ in
   };
   boot.initrd.systemd.contents."/etc/systemd/hostname-wordlist/1".source = worlds;
   environment.etc."systemd/hostname-wordlist/1".source = worlds;
-  networking.networkmanager.enable = true;
+  networking.networkmanager = {
+    enable = true;
+    settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
+    wifi.backend = "iwd";
+  };
   services = {
     desktopManager.gnome.enable = true;
     displayManager.gdm.enable = true;
     gnome = {
       core-apps.enable = false;
+      gnome-browser-connector.enable = false;
       gnome-initial-setup.enable = false;
+      gnome-remote-desktop.enable = false;
       gnome-software.enable = true;
+      gnome-user-share.enable = false;
+      rygel.enable = false;
     };
     flatpak.enable = true;
     homed = {
@@ -38,6 +46,11 @@ in
       alsa.enable = true;
     };
   };
+  # These services normally create their own configuration directories.
+  environment.etc."avahi/services".source = pkgs.emptyDirectory;
+  environment.etc.colord.source = pkgs.emptyDirectory;
+  systemd.services.avahi-daemon.serviceConfig.ConfigurationDirectoryMode = "0555";
+  systemd.services.colord.serviceConfig.ConfigurationDirectoryMode = "0555";
   # Only the user created by the console wizard administers this laptop.
   systemd.services.systemd-homed-firstboot = {
     overrideStrategy = "asDropin";
