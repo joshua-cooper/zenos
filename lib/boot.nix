@@ -5,7 +5,10 @@
 }:
 { pkgs, ... }:
 {
-  imports = [ (import ./state.nix { inherit id swapGiB; }) ];
+  imports = [
+    ./verity.nix
+    (import ./state.nix { inherit id swapGiB; })
+  ];
   system.image = { inherit id version; };
   nix.enable = false;
   environment.usrbinenv = null;

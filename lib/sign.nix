@@ -39,11 +39,12 @@ pkgs.writeShellApplication {
 
     # Authenticate the verity trust anchor as part of the UKI.
     install -Dm644 "$keys/verity.crt" etc/verity.d/release.crt
-    printf '%s\n' etc/verity.d etc/verity.d/release.crt |
+    cp ${payload}/usrhash etc/verity.d/usrhash
+    printf '%s\n' etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
       cpio -o -H newc --owner=0:0 > trust.cpio
     ukify build --config=/dev/null --stub=${UKI.Stub} --linux=${UKI.Linux} \
       --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
-      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline}" usrhash=$hash systemd.verity_usr_options=root-hash-signature=auto,tpm2-measure-nvpcr=yes" --os-release=${UKI.OSRelease} \
+      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline}" usrhash=$hash systemd.verity_usr_options=tpm2-measure-nvpcr=yes" --os-release=${UKI.OSRelease} \
       --tools=${pkgs.systemdUkify}/lib/systemd --pcr-banks=sha256 \
       --pcr-private-key="$keys/pcr.key" --phases=enter-initrd --sign-initrd-pcrs \
       --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \

@@ -53,6 +53,7 @@ in
         state "root" "btrfs" {
           Encrypt = "tpm2";
           Weight = 1000;
+          GrowFileSystem = false;
           MakeDirectories = "/var/log/journal";
         }
       );

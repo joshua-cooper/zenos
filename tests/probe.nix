@@ -1,0 +1,39 @@
+{ config, pkgs, ... }:
+{
+  systemd.services.image-probe = {
+    wantedBy = [ "multi-user.target" ];
+    after = [
+      "local-fs.target"
+      "swap.target"
+    ];
+    path = with pkgs; [
+      util-linux
+      cryptsetup
+      gnugrep
+      systemd
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      StandardOutput = "journal+console";
+    };
+    script = ''
+      set -eux
+      bootctl status --no-pager
+      systemd-analyze condition ConditionSecurity=secureboot
+      systemd-analyze condition ConditionSecurity=measured-os
+      veritysetup status usr
+      cryptsetup status root
+      cryptsetup status swap
+      swapon --show
+      findmnt -rn -M /usr -t erofs -O ro
+      findmnt -rn -M /nix -t erofs -O ro
+      findmnt -rn -M /home -t btrfs
+      test "$(wc -l < /proc/swaps)" -eq 2
+      test ! -e /run/current-system/sw/bin/nix
+      if test -e /var/lib/image-probe; then stage=again; else stage=first; fi
+      touch /var/lib/image-probe
+      echo "PASS ${config.system.image.version} $stage"
+      systemctl --no-block poweroff
+    '';
+  };
+}
