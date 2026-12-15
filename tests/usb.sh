@@ -5,6 +5,8 @@ mkdir usb
 cd usb
 bash "${tests:?}/firmware.sh" "${firmware:?}/OVMF_VARS.fd" ../keys/db.crt
 offset=$(sfdisk --json ../usb.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
+mcopy -i "../usb.raw@@$offset" ::db.cer db.cer
+openssl x509 -in ../keys/db.crt -outform DER | cmp - db.cer
 mcopy -i "../usb.raw@@$offset" ::EFI/BOOT/BOOTX64.EFI installer.efi
 sbverify --cert ../keys/db.crt installer.efi
 ukify inspect installer.efi --json=short | jq -e '

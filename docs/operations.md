@@ -110,8 +110,12 @@ public keys only.
 
 1. Ensure UEFI Secure Boot in user mode and TPM 2.0 with a SHA-256 bank are
    available. Add the public Secure Boot certificate (`db.cer` for DER) to
-   the firmware **db** using a supported owner enrollment method. Check the
-   fingerprint. Linux needs the certificate in its platform keyring to
+   the firmware **db** using a supported owner enrollment method. The USB
+   image includes `db.cer` at the root of its EFI partition for firmware
+   that can import a certificate from a file. This partition is writable.
+   Compare the SHA-256 fingerprint with the one printed by the offline
+   signer, using an independent record. The installer never enrolls keys.
+   Linux needs the certificate in its platform keyring to
    verify the integrity policy. Enrolling individual EFI file hashes alone
    is insufficient. Preserve PK, KEK, dbx,
    existing trust needed for recovery and a way to restore the firmware

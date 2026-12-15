@@ -69,6 +69,9 @@ if [[ -n ${usb:-} ]]; then
     cp "$release.efi" install/EFI/Linux/
     find install -print | cpio -o -H newc --owner=0:0 > install.cpio
     uki installer- esp/EFI/BOOT/BOOTX64.EFI --initrd=install.cpio
+    openssl x509 -in db.crt -outform DER -out esp/db.cer
     write_image . "$usb"
+    echo "Check the USB db.cer fingerprint before enrolling it in firmware."
+    openssl x509 -in db.crt -noout -sha256 -fingerprint
 fi
 mv "${artifacts[@]}" SHA256SUMS SHA256SUMS.p7s "$dest/"
