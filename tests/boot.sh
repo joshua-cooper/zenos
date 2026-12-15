@@ -5,7 +5,7 @@ swtpm socket --tpm2 --tpmstate dir=tpm --ctrl type=unixio,path=tpm/socket --term
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for _ in {1..100}; do [[ -S tpm/socket ]] && break; sleep .02; done
-qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host,phys-bits=40 -m 4096 -smp 4 \
+qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host -m 4096 -smp 2 \
     -global driver=cfi.pflash01,property=secure,value=on \
     -drive if=pflash,format=raw,readonly=on,file="$1" \
     -drive if=pflash,format=raw,file=vars.fd \

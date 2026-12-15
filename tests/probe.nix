@@ -19,7 +19,7 @@
     script = ''
       set -eux
       bootctl status --no-pager
-      systemd-analyze condition ConditionSecurity=secureboot
+      systemd-analyze condition ConditionSecurity=uefi-secureboot
       systemd-analyze condition ConditionSecurity=measured-os
       veritysetup status usr
       cryptsetup status root
