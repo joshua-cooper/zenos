@@ -2,7 +2,7 @@
 let
   probe = pkgs.writeShellScript "probe-container" ''
     set -eu
-    export PATH=/usr/bin
+    systemd-run --quiet --wait --pipe /usr/bin/bash -ec 'sleep 0'
     findmnt -rn -M / -t tmpfs
     findmnt -rn -M /usr -t erofs -O ro
     test -s /etc/ssl/certs/ca-certificates.crt
@@ -11,7 +11,10 @@ let
     if ${pkgs.pamtester}/bin/pamtester login tester authenticate <<< wrong; then exit 1; fi
     ${pkgs.pamtester}/bin/pamtester login tester authenticate acct_mgmt open_session \
       < "$CREDENTIALS_DIRECTORY/pam.test"
-    systemctl is-active "user@$(id -u tester).service"
+    uid=$(id -u tester)
+    systemctl is-active "user@$uid.service"
+    XDG_RUNTIME_DIR="/run/user/$uid" setpriv --reuid=tester --regid=tester --init-groups \
+      systemd-run --user --quiet --wait --pipe /usr/bin/bash -ec 'sleep 0'
     setpriv --reuid=tester --regid=tester --init-groups loginctl --no-pager
     echo "PASS container"
   '';

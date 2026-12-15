@@ -1,6 +1,11 @@
 { config, pkgs, ... }:
 let
   inherit (config.systemd) package;
+  path = "PATH=${config.systemd.managerEnvironment.PATH}";
+  servicePath = pkgs.writeText "path.conf" ''
+    [Manager]
+    DefaultEnvironment=${path}
+  '';
   bus = pkgs.makeDBusConf.override {
     apparmor = "disabled";
     suidHelper = "/bin/false";
@@ -26,6 +31,8 @@ let
   defaults = pkgs.linkFarm "volatile-defaults" {
     "os-release" = config.environment.etc."os-release".source;
     "systemd/systemd" = "${package}/lib/systemd/systemd";
+    "systemd/system.conf.d/10-path.conf" = servicePath;
+    "systemd/user.conf.d/10-path.conf" = servicePath;
     "systemd/system/dbus.service.d/nss.conf" = pkgs.writeText "nss.conf" ''
       [Service]
       Environment=LD_LIBRARY_PATH=${package}/lib
@@ -76,7 +83,7 @@ in
   systemd.nspawn.volatile.settings = {
     Exec = {
       PrivateUsers = "pick";
-      Environment = "PATH=/usr/bin";
+      Environment = path;
       LinkJournal = "no";
       Timezone = "bind";
     };
