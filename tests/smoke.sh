@@ -28,6 +28,13 @@ denied() {
   flock -w 10 vm.lock sfdisk --json disk.raw | cmp original -
 }
 
+retired() {
+  boot "before-$1.raw" >"retired-$1.log" 2>&1
+  grep -F 'NV index referenced by token is missing' "retired-$1.log"
+  grep -F 'Failed to start Cryptography Setup for var' "retired-$1.log"
+  if grep -Fq ']: PASS' "retired-$1.log"; then exit 1; fi
+}
+
 check_slots() {
   sfdisk --json disk.raw | jq -e '
     [.partitiontable.partitions[] | select(.name | startswith("zen_"))] |
@@ -74,10 +81,7 @@ boot disk.raw >reseal.log 2>&1
 grep -F ']: PASS reseal' reseal.log
 grep -F 'Removed NV index' reseal.log
 grep -F ']: PASS 1 again' reseal.log
-boot before-reseal.raw >retired.log 2>&1
-grep -F 'NV index referenced by token is missing' retired.log
-grep -F 'Failed to start Cryptography Setup for var' retired.log
-if grep -Fq ']: PASS' retired.log; then exit 1; fi
+retired reseal
 
 cp --reflink=auto disk.raw old.raw
 media=if=virtio,format=raw,file=update.raw,readonly=on
@@ -136,8 +140,11 @@ boot disk.raw -drive "$media" >request.log 2>&1
 grep -F ']: PASS 3 again' request.log
 grep -F ']: PASS container' request.log
 grep -F 'Refusing to update 3 to 2' request.log
+grep -F 'Removed NV index' request.log
+cp --reflink=auto disk.raw before-reset.raw
 boot disk.raw >reset.log 2>&1
 grep -F ']: PASS 3 first' reset.log
+retired reset
 
 # Check shutdown too. The guest probe exits before encrypted state closes.
 if grep -Ei 'ordering cycle|failed to deactivate|failed to unmount|crypt_resize\(\) failed' \

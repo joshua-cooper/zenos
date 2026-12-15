@@ -17,7 +17,6 @@ let
 in
 {
   boot.initrd.systemd.storePaths = [ enroll ];
-  boot.initrd.luks.devices.var.crypttabExtraOpts = [ "headless" ];
   boot.initrd.systemd.services.systemd-cryptenroll-firstboot = {
     unitConfig.FailureAction = "poweroff-force";
     serviceConfig.UMask = "0077";

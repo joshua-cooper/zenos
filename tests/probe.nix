@@ -120,14 +120,18 @@
         mount -o ro /dev/vdb /run/update
         if test "${config.system.image.version}" = 3; then
           if /run/current-system/sw/bin/image-update /run/update; then exit 1; fi
-          systemctl start systemd-factory-reset-request.service
+          touch /run/test-reset
         else
           /run/current-system/sw/bin/image-update /run/update
         fi
         umount /run/update
       fi
       echo "PASS ${config.system.image.version} $stage"
-      systemctl --no-block poweroff
+      if test -e /run/test-reset; then
+        systemctl start factory-reset.target
+      else
+        systemctl --no-block poweroff
+      fi
     '';
   };
 }
