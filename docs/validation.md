@@ -43,8 +43,9 @@ The exit status is authoritative. Some guests fail deliberately.
 
 [The guest probe](../tests/probe.nix) checks more than boot success. It
 inspects kernel lockdown, signature enforcement, the sealed verity keyring,
-TPM token fields, encrypted swap, systemd measurements, identity and the
-absence of activation and switching scripts.
+TPM token fields, encrypted swap, systemd measurements and identity. It also
+checks that `/etc` is backed by verified EROFS, that executables are regular
+files in `/usr`, and that activation and switching scripts are absent.
 
 ## GNOME and recovery
 

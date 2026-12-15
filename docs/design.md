@@ -68,12 +68,25 @@ inside a homed home, never loose in the pool.
 4. Repart and root unlock depend on the verified `/usr` mount. The signed
    configuration selects encrypted root and swap. A random swap key on root
    allows one disk recovery method for both. The home password is independent.
-5. The initrd bind-mounts `/usr/nix` on `/nix` read-only. The store uses its
-   original paths. `nixos-init`, sysusers, tmpfiles and a read-only `/etc`
-   overlay replace activation and switching. Mutable account records, the
-   password lock and the machine ID live on encrypted state. There is no
-   `fileSystems` table in the configuration, runtime Nix daemon or store
-   database to populate.
+5. [The initrd](../lib/init.nix) bind-mounts `/usr/nix` and `/usr/etc` at
+   `/nix` and `/etc` read-only. It switches directly to systemd. Sysusers
+   creates system accounts on encrypted state alongside the password lock
+   and machine ID. No filesystem table, activation scripts, overlay mount,
+   runtime Nix daemon or store database are needed.
+
+## Contents of /usr
+
+[The manifest](../lib/usr.nix) selects the system packages, kernel modules,
+firmware and enabled `environment.etc` entries. These determine the runtime
+closure. [The archive builder](../lib/usr.py) streams that closure into
+EROFS once. It uses hard links for regular files in `bin`, `sbin`, `lib`,
+`share` and `etc` that can share the store inode. An explicit file mode
+such as `0440` gets its own inode. All files in the image are root-owned.
+
+The builder preserves links with a purpose, including systemd unit aliases,
+masks and references to runtime state. The original store paths stay
+available for ELF interpreters, libraries and scripts. Tmpfiles provides
+the compatibility paths under `/run/current-system` and `/run/booted-system`.
 
 `systemd.machine_id=firmware` uses the firmware product UUID on this platform.
 Treat that identifier as private. The laptop sets `DEFAULT_HOSTNAME=zenos-$-????`
