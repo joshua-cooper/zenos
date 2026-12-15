@@ -63,15 +63,14 @@
       fi
       cp /etc/machine-id /var/lib/image-probe
       touch /home/image-probe
-      if test -b /dev/vdb; then
+      if test -b /dev/vdb && test "${config.system.image.version}" = 1; then
         mkdir -p /run/update
         mount -o ro /dev/vdb /run/update
         /run/current-system/sw/bin/image-policy /run/update/zen_2.efi
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update list
         ${config.systemd.package}/lib/systemd/systemd-sysupdate --transfer-source=/run/update update
         umount /run/update
-      fi
-      if test "${config.system.image.version}" = 2 && test "$stage" = again; then
+      elif test -b /dev/vdb; then
         systemctl start systemd-factory-reset-request.service
       fi
       echo "PASS ${config.system.image.version} $stage"

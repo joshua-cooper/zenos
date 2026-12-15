@@ -18,9 +18,9 @@ pkgs.writeShellApplication {
     guest.assemble
   ];
   text = ''
+    umask 077
     mkdir "''${1:?usage: smoke NEW-TEST-DIRECTORY}"
     cd "$1"
-    umask 077
     bash ${./keys.sh}
     ${guest.sign}/bin/sign-release keys release
     ${next.sign}/bin/sign-release keys next
@@ -29,20 +29,40 @@ pkgs.writeShellApplication {
     truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
     boot() {
-      timeout 6m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd disk.raw "$@"
+      timeout 3m bash ${./boot.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd "$@"
     }
-    boot >first.log 2>&1
+    boot disk.raw >first.log 2>&1
     grep -F ']: PASS 1 first' first.log
-    boot -drive if=virtio,format=raw,file=update.raw,readonly=on >install.log 2>&1
+    cp --reflink=auto disk.raw old.raw
+    media=if=virtio,format=raw,file=update.raw,readonly=on
+    boot disk.raw -drive "$media" >install.log 2>&1
     grep -F ']: PASS 1 again' install.log
-    boot >after.log 2>&1
+
+    # Exhaust the new entry's boot attempts before blessing it.
+    cp --reflink=auto disk.raw good.raw
+    python3 ${./tamper.py} zen_2_verity_sig
+    for attempt in 1 2 3; do
+      boot disk.raw >"broken-$attempt.log" 2>&1
+      grep -F 'CMS Verification failure' "broken-$attempt.log"
+      if grep -Fq 'Starting Repartition Root Disk' "broken-$attempt.log"; then exit 1; fi
+    done
+    boot disk.raw >fallback.log 2>&1
+    grep -F ']: PASS 1 again' fallback.log
+
+    mv good.raw disk.raw
+    boot disk.raw >after.log 2>&1
     grep -F ']: PASS 2 again' after.log
     grep -F "Marked boot as 'good'" after.log
-    boot >reset.log 2>&1
+
+    # The pre-update disk contains the old ESP policy and LUKS header too.
+    boot old.raw >replay.log 2>&1
+    grep -F 'TPM policy does not match current system state' replay.log
+    grep -F 'Failed to start Cryptography Setup for root' replay.log
+    if grep -Fq ']: PASS' replay.log; then exit 1; fi
+
+    boot disk.raw -drive "$media" >request.log 2>&1
+    grep -F ']: PASS 2 again' request.log
+    boot disk.raw >reset.log 2>&1
     grep -F ']: PASS 2 first' reset.log
-    python3 ${./tamper.py} zen_2_verity_sig
-    boot >tampered.log 2>&1
-    grep -F 'CMS Verification failure' tampered.log
-    if grep -Fq 'Starting Repartition Root Disk' tampered.log; then exit 1; fi
   '';
 }
