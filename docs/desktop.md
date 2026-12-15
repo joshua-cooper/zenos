@@ -46,6 +46,24 @@ Review app origins and permissions. System installs live under `/var/lib/flatpak
 and app data normally lives in `~/.var/app`. OS updates leave both in place.
 Back up data separately before a factory reset.
 
+For a portal-aware app with broad filesystem access, close it and save a
+[per-user override](https://docs.flatpak.org/en/latest/flatpak-command-reference.html).
+For example, to restrict Text Editor while preserving its GVfs access, run
+
+```sh
+flatpak install --system flathub org.gnome.TextEditor
+flatpak override --user --nofilesystem=host org.gnome.TextEditor
+flatpak info --show-permissions org.gnome.TextEditor
+flatpak run org.gnome.TextEditor
+```
+
+Save a test file to Home and check it from Files. `flatpak document-info`
+shows the grant for a file opened through the document portal.
+Avoid one-run filesystem restrictions for editing real documents. The
+[portal checks installed permissions](https://github.com/flatpak/xdg-desktop-portal/blob/1.22.1/document-portal/document-portal.c#L748-L788).
+With `flatpak run --nofilesystem=host:reset`, a save can appear to succeed
+inside the temporary sandbox and disappear when the app exits.
+
 ## A temporary machine using the host OS
 
 [The volatile example](https://0pointer.net/blog/running-an-container-off-the-host-usr.html)
