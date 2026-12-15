@@ -57,6 +57,10 @@ in
       };
       # PID 1 binds the firmware ID over the empty file at boot.
       machine-id.text = "";
+      # The rules directory is populated on verified, read-only storage.
+      "tmpfiles.d/polkit-tmpfiles.conf" = lib.mkIf config.security.polkit.enable {
+        source = "/dev/null";
+      };
       "tmpfiles.d/credstore.conf".text = ''
         z /run/credstore 0700 root root
         z /run/credstore.encrypted 0700 root root

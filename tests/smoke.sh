@@ -71,6 +71,7 @@ mkdir live
   grep -F 'Expected a swap size' installer.log
   grep -F 'Disk too small' installer.log
   grep -F 'Installed zen_1 on /dev/vdc.' installer.log
+  if grep -Fq 'Read-only file system' installer.log; then exit 1; fi
   grep -F ']: PASS installer' installer.log
 )
 

@@ -89,8 +89,6 @@ in
     MulticastDNS = "resolve";
     LLMNR = false;
   };
-  # The rules are already part of the immutable image.
-  environment.etc."tmpfiles.d/polkit-tmpfiles.conf".source = "/dev/null";
   # colord would normally create this directory on startup.
   environment.etc.colord.source = pkgs.emptyDirectory;
   systemd.services.colord.serviceConfig.ConfigurationDirectoryMode = "0555";
