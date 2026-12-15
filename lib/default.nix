@@ -12,31 +12,56 @@ assert builtins.stringLength "${id}_${version}_verity_sig" <= 36;
 assert builtins.isInt swapGiB && swapGiB > 0;
 assert builtins.isInt slotGiB && slotGiB > 0;
 let
-  system = "x86_64-linux";
   machine = nixpkgs.lib.nixosSystem {
-    inherit system;
+    system = "x86_64-linux";
     modules = modules ++ [
       (import ./boot.nix { inherit id version swapGiB; })
     ];
   };
+  inherit (machine) pkgs config;
   payload = import ./payload.nix {
-    inherit id version;
-    inherit (machine) pkgs config;
-  };
-  assemble = import ./assemble.nix {
-    inherit id version slotGiB;
-    inherit (machine) pkgs;
-  };
-in
-{
-  inherit machine payload assemble;
-  install = import ./install.nix {
-    inherit assemble swapGiB;
-    inherit (machine) pkgs;
+    inherit
+      pkgs
+      config
+      id
+      version
+      ;
   };
   sign = import ./sign.nix {
-    inherit payload id version;
-    inherit (machine) pkgs config;
+    inherit
+      pkgs
+      config
+      payload
+      id
+      version
+      ;
   };
-  inherit (machine.config.system.build) toplevel initialRamdisk;
+  assemble = import ./assemble.nix {
+    inherit
+      pkgs
+      id
+      version
+      slotGiB
+      ;
+  };
+  install = import ./install.nix {
+    inherit pkgs assemble swapGiB;
+  };
+in
+pkgs.symlinkJoin {
+  name = "${id}-${version}";
+  paths = [
+    sign
+    assemble
+    install
+  ];
+  passthru = {
+    inherit
+      machine
+      payload
+      sign
+      assemble
+      install
+      ;
+  };
 }
