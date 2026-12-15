@@ -1,13 +1,13 @@
 {
   pkgs,
   config,
-  id,
-  version,
+  release,
+  slotGiB,
 }:
 let
   inherit (config.system.build) toplevel;
+  inherit (config.boot.uki.settings) UKI;
   closure = pkgs.closureInfo { rootPaths = [ toplevel ]; };
-  release = "${id}_${version}";
   partition =
     type: role: suffix: extra:
     pkgs.writeText "${type}.conf" ''
@@ -27,15 +27,18 @@ let
 in
 pkgs.runCommand "${release}-payload"
   {
+    # This is a complete image. Store paths inside it are for the target,
+    # just as in Nixpkgs' repart and initrd builders.
+    __structuredAttrs = true;
+    unsafeDiscardReferences.out = true;
     nativeBuildInputs = with pkgs; [
       systemd
       erofs-utils
       jq
     ];
-    passthru = { inherit definitions; };
   }
   ''
-    mkdir -p tree/lib tree/share "$out"
+    mkdir -p tree/lib tree/share "$out/repart.d"
     cp -L ${toplevel}/etc/os-release tree/lib/
     ln -s ${config.systemd.package}/lib/nvpcr tree/lib/nvpcr
     cp -as ${config.system.path}/bin tree/bin
@@ -45,11 +48,25 @@ pkgs.runCommand "${release}-payload"
       mkfs.erofs --tar=f --all-root -T 1 -U 00000000-0000-0000-0000-000000000000 \
         -zzstd usr.raw
 
+    if (( $(stat -c %s usr.raw) > ${toString slotGiB} * 1024**3 )); then
+      echo "The compressed usr filesystem exceeds slotGiB" >&2
+      exit 1
+    fi
+    cp -L ${definitions}/*.conf "$out/repart.d/"
     systemd-repart --offline=yes --empty=create --size=auto --dry-run=no \
       --seed=00000000-0000-0000-0000-000000000001 --root="$PWD" \
-      --definitions=${definitions} --defer-partitions=usr-verity-sig \
-      --json=short "$out/payload.raw" > "$out/partitions.json"
+      --definitions="$out/repart.d" --defer-partitions=usr-verity-sig \
+      --json=short "$out/payload.raw" > partitions.json
     jq -erj 'map(.roothash) | unique | select(length == 1) | .[0]' \
-      "$out/partitions.json" > "$out/usrhash"
+      partitions.json > "$out/usrhash"
     test "$(wc -c < "$out/usrhash")" = 64
+
+    cp ${UKI.Linux} "$out/linux"
+    cp ${UKI.Initrd} "$out/initrd"
+    cp ${UKI.Stub} "$out/stub.efi"
+    cp ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi "$out/boot.efi"
+    cp tree/lib/os-release "$out/os-release"
+    echo ${UKI.Uname} > "$out/uname"
+    printf '%s rd.usrhash=%s rd.systemd.verity_usr_options=tpm2-measure-nvpcr=yes' \
+      ${pkgs.lib.escapeShellArg UKI.Cmdline} "$(<"$out/usrhash")" > "$out/cmdline"
   ''

@@ -18,35 +18,15 @@ let
       (import ./boot.nix { inherit id version swapGiB; })
     ];
   };
-  inherit (machine) pkgs config;
+  inherit (machine) pkgs;
+  release = "${id}_${version}";
   payload = import ./payload.nix {
-    inherit
-      pkgs
-      config
-      id
-      version
-      ;
+    inherit pkgs release slotGiB;
+    inherit (machine) config;
   };
-  sign = import ./sign.nix {
-    inherit
-      pkgs
-      config
-      payload
-      id
-      version
-      ;
-  };
-  assemble = import ./assemble.nix {
-    inherit
-      pkgs
-      id
-      version
-      slotGiB
-      ;
-  };
-  install = import ./install.nix {
-    inherit pkgs assemble swapGiB;
-  };
+  sign = import ./sign.nix { inherit pkgs release payload; };
+  assemble = import ./assemble.nix { inherit pkgs release slotGiB; };
+  install = import ./install.nix { inherit pkgs assemble swapGiB; };
 in
 pkgs.symlinkJoin {
   name = "${id}-${version}";
@@ -56,12 +36,7 @@ pkgs.symlinkJoin {
     install
   ];
   passthru = {
-    inherit
-      machine
-      payload
-      sign
-      assemble
-      install
-      ;
+    inherit machine payload;
+    inherit sign assemble install;
   };
 }

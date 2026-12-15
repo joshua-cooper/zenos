@@ -1,7 +1,6 @@
 {
   pkgs,
-  id,
-  version,
+  release,
   slotGiB,
 }:
 pkgs.writeShellApplication {
@@ -14,7 +13,7 @@ pkgs.writeShellApplication {
     mtools
   ];
   runtimeEnv = {
-    name = "${id}_${version}";
+    name = release;
     inherit slotGiB;
   };
   text = builtins.readFile ./assemble.sh;

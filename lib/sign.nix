@@ -1,14 +1,8 @@
 {
   pkgs,
-  config,
   payload,
-  id,
-  version,
+  release,
 }:
-let
-  inherit (config.boot.uki.settings) UKI;
-  release = "${id}_${version}";
-in
 pkgs.writeShellApplication {
   name = "sign-release";
   runtimeInputs = with pkgs; [
@@ -35,7 +29,7 @@ pkgs.writeShellApplication {
     cp ${payload}/payload.raw "${release}.raw"
     chmod u+w "${release}.raw"
     hash=$(cat ${payload}/usrhash)
-    systemd-repart --offline=yes --dry-run=no --definitions=${payload.definitions} \
+    systemd-repart --offline=yes --dry-run=no --definitions=${payload}/repart.d \
       --seed="''${hash:0:32}" --join-signature="$hash:$work/hash.p7s" --certificate="$keys/verity.crt" \
       --split=yes --json=short "${release}.raw" > /dev/null
     veritysetup verify ${release}.usr-x86-64.*.raw ${release}.usr-x86-64-verity.*.raw "$hash"
@@ -47,16 +41,16 @@ pkgs.writeShellApplication {
 
     # Carry the trusted boot manager and the verity trust anchor in the UKI.
     sbsign --key "$keys/db.key" --cert "$keys/db.crt" --output BOOTX64.EFI \
-      ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi
+      ${payload}/boot.efi
     sbverify --cert "$keys/db.crt" BOOTX64.EFI
     cp "$keys/db.crt" db.crt
     install -Dm644 "$keys/verity.crt" etc/verity.d/release.crt
     cp ${payload}/usrhash etc/verity.d/usrhash
     printf '%s\n' BOOTX64.EFI db.crt etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
       cpio -o -H newc --owner=0:0 > trust.cpio
-    ukify build --config=/dev/null --no-sign-kernel --stub=${UKI.Stub} --linux=${UKI.Linux} \
-      --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
-      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline}" rd.usrhash=$hash rd.systemd.verity_usr_options=tpm2-measure-nvpcr=yes" --os-release=${UKI.OSRelease} \
+    ukify build --config=/dev/null --no-sign-kernel --stub=${payload}/stub.efi --linux=${payload}/linux \
+      --initrd=${payload}/initrd --initrd=trust.cpio --uname="$(<${payload}/uname)" \
+      --cmdline=@${payload}/cmdline --os-release=@${payload}/os-release \
       --tools=${pkgs.systemdUkify}/lib/systemd --pcr-banks=sha256 \
       --pcr-private-key="$keys/pcr.key" --phases=enter-initrd --sign-initrd-pcrs \
       --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \
