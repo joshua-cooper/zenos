@@ -21,6 +21,11 @@ let
 in
 {
   boot.kernelParams = [
+    "module.sig_enforce=1"
+    "lockdown=integrity"
+    "root=dissect"
+    "mount.usr=dissect"
+    "mount.usrflags=ro,nodev,nosuid"
     # An attached installer can have the same hash-derived partition UUIDs.
     # Bind both devices to the disk selected by dissection.
     "rd.systemd.verity_usr_data=/dev/disk/by-designator/usr-verity-data"

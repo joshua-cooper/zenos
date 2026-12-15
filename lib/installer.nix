@@ -9,6 +9,15 @@ let
   host = machine.config;
   inherit (machine) pkgs;
   inherit (pkgs) lib;
+  hardwareParam =
+    param:
+    lib.any (prefix: lib.hasPrefix prefix param) [
+      "console="
+      "iommu="
+      "iommu."
+      "intel_iommu="
+      "amd_iommu="
+    ];
   install = pkgs.writeShellApplication {
     name = "install-from-usb";
     runtimeEnv = {
@@ -29,18 +38,15 @@ let
       loader.grub.enable = false;
       kernelParams = [
         "rd.systemd.unit=image-install.service"
-        "systemd.show_status=no"
-        "module.sig_enforce=1"
-        "lockdown=integrity"
-        "root=dissect"
-        "mount.usr=dissect"
-        "mount.usrflags=ro,nodev,nosuid"
+        "systemd.show_status=auto"
         "systemd.image_policy=esp=unprotected:usr=signed:=ignore"
         "systemd.image_filter=usr=${release}:usr-verity=${release}_verity:usr-verity-sig=${release}_verity_sig"
       ]
-      ++ lib.filter (lib.hasPrefix "console=") host.boot.kernelParams;
+      ++ lib.filter hardwareParam host.boot.kernelParams;
 
       initrd = {
+        # Include the hardware profile's early CPU microcode.
+        inherit (host.boot.initrd) prepend;
         supportedFilesystems = [ "erofs" ];
         availableKernelModules = host.boot.initrd.availableKernelModules ++ [
           "loop"
