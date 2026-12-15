@@ -32,6 +32,7 @@
         signLaptop = laptop.sign;
         assembleLaptop = laptop.assemble;
         guest = guest.toplevel;
+        smoke = import ./tests/smoke.nix { inherit pkgs guest; };
         payload = guest.payload;
         sign = guest.sign;
         assemble = guest.assemble;

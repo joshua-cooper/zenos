@@ -11,4 +11,4 @@ qemu-system-x86_64 -machine q35,accel=kvm,smm=on -cpu host -m 4096 -smp 2 \
     -drive if=pflash,format=raw,file=vars.fd \
     -drive if=virtio,format=raw,file="$2" \
     -chardev socket,id=tpm,path=tpm/socket -tpmdev emulator,id=tpm0,chardev=tpm \
-    -device tpm-crb,tpmdev=tpm0 -monitor unix:monitor,server=on,wait=off -nic none -display none -serial stdio -no-reboot
+    -device tpm-tis,tpmdev=tpm0 -monitor unix:monitor,server=on,wait=off -nic none -display none -serial stdio -no-reboot
