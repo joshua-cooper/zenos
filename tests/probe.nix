@@ -75,7 +75,21 @@
       test "$(findmnt -nr -o TARGET -T /nix/store)" = /nix
       test "$(readlink /bin)" = usr/bin
       test /etc/.pwd.lock -ef /var/lib/nixos/etc/.pwd.lock
-      findmnt -rn -M /etc -t overlay -O ro
+      findmnt -rn -M /etc -t erofs -O ro,nodev,nosuid
+      test /etc/os-release -ef /usr/lib/os-release
+      test /etc/os-release -ef /usr/etc/os-release
+      test -x /usr/bin/bash
+      test ! -L /usr/bin/bash
+      test -x /etc/systemd/system-environment-generators/env-generator
+      test -x /usr/lib/systemd/systemd
+      test ! -L /usr/lib/systemd/systemd
+      test -L /etc/systemd/system/default.target
+      test -s /usr/etc/os-release
+      test ! -L /usr/etc/os-release
+      test -x /run/current-system/sw/bin/sh
+      test -x /sbin/modprobe
+      test -d /run/booted-system/kernel-modules/lib/modules/$(uname -r)
+      test ! -e /run/nixos-etc-metadata
       findmnt -rn -M / -t btrfs -O nodev,nosuid
       findmnt -rn -M /home -t btrfs -O nodev,nosuid,noexec
       findmnt -rn -M /boot -t vfat -O nodev,nosuid,noexec,nosymfollow

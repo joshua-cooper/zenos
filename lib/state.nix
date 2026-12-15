@@ -148,7 +148,11 @@ in
             "/pwd.lock:/var/lib/nixos/etc/.pwd.lock"
             "/swap.key:${swapKey}"
           ];
-          MakeSymlinks = "/bin:usr/bin";
+          MakeSymlinks = [
+            "/bin:usr/bin"
+            "/sbin:usr/sbin"
+            "/lib:usr/lib"
+          ];
           MakeDirectories = "/var/log/journal";
         }
       );
