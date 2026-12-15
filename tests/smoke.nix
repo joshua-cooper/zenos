@@ -25,7 +25,7 @@ pkgs.writeShellApplication {
     ${guest.sign}/bin/sign-release keys release
     ${next.sign}/bin/sign-release keys next
     mkfs.ext4 -q -d next -F update.raw 800M
-    assemble release disk.raw
+    assemble keys/verity.crt release disk.raw
     truncate -s 16G disk.raw
     bash ${./firmware.sh} ${pkgs.OVMFFull.fd}/FV/OVMF_VARS.fd keys/db.crt
     boot() {

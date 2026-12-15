@@ -1,12 +1,12 @@
-release=$(realpath "${1:?usage: assemble RELEASE NEW-IMAGE}")
-image=$(realpath -m "${2:?missing image path}")
+image=$(realpath -m "${3:?usage: assemble CERT RELEASE NEW-IMAGE}")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+stage-release "$1" "$2" "$work/release"
 cd "$work"
 
 mkdir -p esp/EFI/{BOOT,Linux} definitions
-cp "$release/BOOTX64.EFI" esp/EFI/BOOT/
-cp "$release/$name.efi" esp/EFI/Linux/
+mv release/BOOTX64.EFI esp/EFI/BOOT/
+mv "release/$name.efi" esp/EFI/Linux/
 cat > definitions/10-esp.conf <<EOF_ESP
 [Partition]
 Type=esp
@@ -18,13 +18,12 @@ EOF_ESP
 
 slot() {
     local order=$1 type=$2 size=$3 suffix=$4 files uuid
-    files=("$release/$name.$type."*.raw)
+    files=("release/$name.$type."*.raw)
     test "${#files[@]}" = 1 && test -f "${files[0]}" || exit 1
     uuid=${files[0]%.raw}
     uuid=${uuid##*.}
     [[ $uuid =~ ^[a-f0-9]{32}$ ]]
-    cp --reflink=auto "${files[0]}" "$type.raw"
-    truncate -s %4096 "$type.raw"
+    mv "${files[0]}" "$type.raw"
     cat > "definitions/2$order-$type.conf" <<EOF_A
 [Partition]
 Type=$type
