@@ -20,6 +20,8 @@
       packages.${system} = {
         guest = guest.toplevel;
         payload = guest.payload;
+        sign = guest.sign;
+        firmware = pkgs.OVMFFull.fd;
         initrd = guest.initialRamdisk;
         tools = pkgs.buildEnv {
           name = "image-tools";

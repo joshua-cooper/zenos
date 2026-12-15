@@ -1,0 +1,57 @@
+{
+  pkgs,
+  config,
+  payload,
+  id,
+  version,
+}:
+let
+  inherit (config.boot.uki.settings) UKI;
+  release = "${id}_${version}";
+in
+pkgs.writeShellApplication {
+  name = "sign-release";
+  runtimeInputs = with pkgs; [
+    coreutils
+    cpio
+    openssl
+    systemdUkify
+    sbsigntool
+    cryptsetup
+  ];
+  text = ''
+    keys=$(realpath "''${1:?usage: sign-release KEYS OUTPUT}")
+    mkdir "''${2:?provide a new output directory}"
+    dest=$(realpath "$2")
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    cd "$work"
+
+    openssl smime -sign -binary -noattr -in ${payload}/usrhash \
+      -inkey "$keys/verity.key" -signer "$keys/verity.crt" -outform der -out hash.p7s
+    cp ${payload}/payload.raw "${release}.raw"
+    chmod u+w "${release}.raw"
+    hash=$(cat ${payload}/usrhash)
+    systemd-repart --offline=yes --dry-run=no --definitions=${payload.definitions} \
+      --join-signature="$hash:$work/hash.p7s" --certificate="$keys/verity.crt" \
+      --split=yes --json=short "${release}.raw" > partitions.json
+    veritysetup verify ${release}.usr-x86-64.*.raw ${release}.usr-x86-64-verity.*.raw "$hash"
+
+    # Authenticate the verity trust anchor as part of the UKI.
+    install -Dm644 "$keys/verity.crt" etc/verity.d/release.crt
+    printf '%s\n' etc/verity.d etc/verity.d/release.crt |
+      cpio -o -H newc --owner=0:0 > trust.cpio
+    ukify build --config=/dev/null --stub=${UKI.Stub} --linux=${UKI.Linux} \
+      --initrd=${UKI.Initrd} --initrd=trust.cpio --uname=${UKI.Uname} \
+      --cmdline=${pkgs.lib.escapeShellArg UKI.Cmdline} --os-release=${UKI.OSRelease} \
+      --tools=${pkgs.systemdUkify}/lib/systemd --pcr-banks=sha256 \
+      --pcr-private-key="$keys/pcr.key" --phases=enter-initrd \
+      --secureboot-private-key="$keys/db.key" --secureboot-certificate="$keys/db.crt" \
+      --output="${release}.efi"
+    sbsign --key "$keys/db.key" --cert "$keys/db.crt" --output BOOTX64.EFI \
+      ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootx64.efi
+    sbverify --cert "$keys/db.crt" "${release}.efi"
+    sbverify --cert "$keys/db.crt" BOOTX64.EFI
+    mv ${release}.usr-*.raw ${release}.efi BOOTX64.EFI partitions.json "$dest/"
+  '';
+}
