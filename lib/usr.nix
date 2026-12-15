@@ -1,12 +1,20 @@
 { config, pkgs }:
 let
   inherit (pkgs) lib;
-  etc = lib.filter (e: e.enable) (lib.attrValues config.environment.etc);
+  enabled = lib.filter (e: e.enable) (lib.attrValues config.environment.etc);
+  etc = lib.groupBy (e: "etc/${e.target}") enabled;
   root = name: name == "root" || name == "+0";
   entry =
-    e:
-    assert lib.assertMsg (root e.user && root e.group) "/etc/${e.target} must be owned by root";
-    lib.nameValuePair "etc/${e.target}" { inherit (e) source mode; };
+    path: entries:
+    let
+      e = builtins.head entries;
+    in
+    assert lib.assertMsg (lib.path.subpath.normalise path == "./${path}") "Invalid image path /${path}";
+    assert lib.assertMsg (builtins.length entries == 1) "Multiple entries target /${path}";
+    assert lib.assertMsg (root e.user && root e.group) "/${path} must be owned by root";
+    {
+      inherit (e) source mode;
+    };
   paths = {
     bin = "${config.system.path}/bin";
     sbin = "${config.system.path}/sbin";
@@ -19,9 +27,7 @@ let
   # The manifest is also the root of the runtime closure. No boot files
   # or NixOS activation machinery need to be included a second time.
   layout = pkgs.writeText "usr.json" (
-    builtins.toJSON (
-      lib.mapAttrs (_: source: { inherit source; }) paths // lib.listToAttrs (map entry etc)
-    )
+    builtins.toJSON (lib.mapAttrs (_: source: { inherit source; }) paths // lib.mapAttrs entry etc)
   );
   closure = pkgs.closureInfo { rootPaths = [ layout ] ++ config.system.extraDependencies; };
 in

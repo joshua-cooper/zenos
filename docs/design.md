@@ -134,7 +134,9 @@ mapping because the daemon can start with that interface disabled.
 
 [The manifest](../lib/usr.nix) selects the system packages, kernel modules,
 firmware and enabled `environment.etc` entries. These determine the runtime
-closure. [The archive builder](../lib/usr.py) streams that closure into
+closure. Give each enabled entry a unique, normalized target relative to
+`/etc`. Duplicate targets fail evaluation.
+[The archive builder](../lib/usr.py) streams that closure into
 EROFS once. It uses the executable bit preserved by the
 [Nix archive format](https://nix.dev/manual/nix/2.36/protocols/nix-archive/)
 and hard-links files with identical contents and permissions. This makes
