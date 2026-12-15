@@ -203,6 +203,11 @@ or an unusable path before changing TPM state. A rename publishes the
 new copy. The initrd ignores oversized copies, applying the same
 [size limit as a systemd credential](https://github.com/systemd/systemd/blob/v262.2/src/shared/creds-util.h#L12).
 
+The [UKI measurements](https://www.freedesktop.org/software/systemd/man/262/systemd-stub.html#TPM%20PCR%20Notes)
+can still match after loss of the EFI signature. Before changing the policy
+for an update or resealing, the system checks the installed UKI and both
+boot manager copies against the certificate in the running UKI.
+
 1. [image-update](../lib/update.sh) stages only files from the signed
    manifest, checks their digests, the image ID, version, PCR key and EFI
    signatures. It allows the current and candidate UKIs in the TPM policy.
@@ -214,8 +219,9 @@ new copy. The initrd ignores oversized copies, applying the same
 3. On the laptop, the [boot health check](https://systemd.io/AUTOMATIC_BOOT_ASSESSMENT/)
    waits for GNOME Shell in the GDM greeter to report readiness. Reaching
    `graphical.target` alone only confirms the display manager started.
-   After the system unit check, each counted boot
-   [verifies the entire data area](https://man7.org/linux/man-pages/man8/veritysetup.8.html)
+   After the system unit check, each counted boot checks the EFI signatures
+   using the [UKI path reported by the stub](https://www.freedesktop.org/software/systemd/man/262/bootctl.html#--print-stub-path).
+   It then [verifies the entire data area](https://man7.org/linux/man-pages/man8/veritysetup.8.html)
    against the root hash from its UKI. This covers blocks startup never
    reads. An encrypted marker records a pending commit before systemd
    renames the boot entry.

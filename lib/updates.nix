@@ -66,6 +66,7 @@ in
   systemd.services.systemd-bless-boot.serviceConfig = {
     StateDirectory = pending;
     ExecStartPre = [
+      config.system.build.imageVerifyEFI
       # Include blocks that normal startup never reads.
       verify
       "${pkgs.coreutils}/bin/sync -f /var/lib/${pending}"

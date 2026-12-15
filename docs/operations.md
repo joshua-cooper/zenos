@@ -266,9 +266,9 @@ sudo journalctl -b -u systemd-bless-boot.service -u image-commit.service
 
 The new entry starts with three tries. The Framework profile waits up to
 one minute for GNOME Shell to start at the login screen. You do not need
-to sign in. Systemd checks for failed services and verifies all of `/usr`
-before accepting the entry.
-Allow time for a full read of the image. Failed starts consume tries on
+to sign in. Before accepting the entry, the OS checks for failed services,
+checks the installed EFI signatures and verifies all of `/usr`. Allow time
+for a full read of the image. Failed starts consume tries on
 subsequent boots. An initrd error may require a manual restart. Once the
 attempts run out, systemd-boot can select the previous working version.
 From there, repair with a complete release. After the new boot is blessed

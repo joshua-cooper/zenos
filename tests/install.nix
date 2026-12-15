@@ -3,14 +3,16 @@ installer:
 {
   services.fwupd.enable = true;
 
-  # A counted boot with a failed system unit must remain unblessed.
+  # Simulate damage after the firmware accepted the UKI, or a failed unit.
   systemd.services.test-boot-health = {
     wantedBy = [ "multi-user.target" ];
-    unitConfig.ConditionPathExists = "/boot/loader/fail-health";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.coreutils}/bin/false";
-    };
+    serviceConfig.Type = "oneshot";
+    script = ''
+      if test -e /boot/loader/drop-signature; then
+        ${pkgs.sbsigntool}/bin/sbattach --remove "$(${pkgs.systemd}/bin/bootctl --print-stub-path)"
+      fi
+      test ! -e /boot/loader/fail-health
+    '';
   };
   systemd.services.systemd-boot-check-no-failures.unitConfig.FailureAction = "poweroff-force";
 

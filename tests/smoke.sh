@@ -87,6 +87,7 @@ boot disk.raw >first.log 2>&1
 grep -F ']: PASS 1 first' first.log
 cp --reflink=auto disk.raw before-reseal.raw
 boot disk.raw >reseal.log 2>&1
+grep -F 'Cannot verify installed EFI file /boot/EFI/Linux/zen_1.efi' reseal.log
 grep -F ']: PASS reseal' reseal.log
 grep -F 'Removed NV index' reseal.log
 grep -F ']: PASS 1 again' reseal.log
@@ -122,9 +123,17 @@ grep -F ']: PASS 1 again' fallback.log
 boot disk.raw -drive "$media" >repair.log 2>&1
 grep -F ']: PASS 1 again' repair.log
 
+# A UKI with a lost signature cannot be relied on for the next boot.
+mcopy -i "$esp" ::/loader/pcrlock.json before-check.json
+cp --reflink=auto disk.raw unsigned.raw
+echo fail | mcopy -i "unsigned.raw@@$offset" - ::/loader/drop-signature
+boot unsigned.raw >unsigned.log 2>&1
+grep -F 'Cannot verify installed EFI file /boot/EFI/Linux/zen_2+2-1.efi' unsigned.log
+mcopy -i "unsigned.raw@@$offset" ::/loader/pcrlock.json - | cmp before-check.json -
+mdir -i "unsigned.raw@@$offset" ::/EFI/Linux/zen_2+2-1.efi >/dev/null
+
 # Damage data outside the filesystem header. A failed full verification
 # must leave the previous release authorized even after a healthy boot.
-mcopy -i "$esp" ::/loader/pcrlock.json before-check.json
 python3 "$tests/tamper.py" zen_2 8388608
 boot disk.raw >incomplete.log 2>&1
 grep -F 'Verification failed at position 8388608.' incomplete.log

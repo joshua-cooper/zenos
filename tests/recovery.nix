@@ -34,6 +34,13 @@ in
   };
   systemd.services.image-probe.script = lib.mkBefore ''
     if test -e /var/lib/image-probe && test -s /var/lib/test-recovery; then
+      # Removing the signature leaves the UKI measurements unchanged.
+      uki=/boot/EFI/Linux/zen_1.efi
+      cp "$uki" /run/unsigned.efi
+      sbattach --remove /run/unsigned.efi
+      mount --bind /run/unsigned.efi "$uki"
+      if ${config.system.build.imagePolicy}/bin/image-policy; then exit 1; fi
+      umount "$uki"
       PASSWORD=$(cat /var/lib/test-recovery) /usr/bin/image-reseal
       rm /var/lib/test-recovery
       echo "PASS reseal"

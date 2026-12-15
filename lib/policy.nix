@@ -7,6 +7,18 @@ let
   makePolicy = config.system.build.imagePcrlock;
   saved = "/var/lib/systemd/pcrlock.json";
   reset = "${package}/lib/systemd/systemd-factory-reset";
+  # UKI measurements do not cover the Authenticode signature. Check the
+  # counted filename before blessing and the stable name after the rename.
+  verifyEFI = pkgs.writeShellScript "verify-installed-efi" ''
+    set -eu
+    uki=''${1:-$(${package}/bin/bootctl --print-stub-path)}
+    for file in "$uki" /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/BOOT/BOOTX64.EFI; do
+      if ! ${pkgs.sbsigntool}/bin/sbverify --cert /run/image/db.crt "$file"; then
+        echo "Cannot verify installed EFI file $file" >&2
+        exit 1
+      fi
+    done
+  '';
   # remove-policy unlinks its input even when the TPM times out. All
   # callers hold the update lock. Keep the original intact for retries.
   retire = pkgs.writeShellScript "retire-image-policy" ''
@@ -34,6 +46,7 @@ let
     set -eu
     ${pkgs.diffutils}/bin/cmp ${saved} /run/systemd/pcrlock.json
     ${pkgs.diffutils}/bin/cmp ${saved} /boot/loader/pcrlock.json
+    ${verifyEFI} ${current}
     ${makePolicy} /boot ${saved} ${current} "$@"
     ${publishSaved}
   '';
@@ -41,6 +54,7 @@ in
 {
   imports = [ ./pcrlock.nix ];
   system.build.imagePublishPolicy = publish;
+  system.build.imageVerifyEFI = verifyEFI;
   boot.initrd.systemd = {
     contents."/usr/lib/nvpcr".source = "${config.boot.initrd.systemd.package}/lib/nvpcr";
     additionalUpstreamUnits = [ "systemd-pcrnvdone.service" ];
@@ -96,7 +110,7 @@ in
         flock -n 9
         systemd-analyze condition ConditionSecurity=uefi-secureboot ConditionSecurity=measured-os
         test "$(bootctl --print-esp-path)" = /boot
-        test -s ${current}
+        ${verifyEFI} ${current}
 
         # Stage a fresh NV policy. A replacement TPM cannot authorize
         # changes to the previous one. Retain all non-TPM recovery slots.
