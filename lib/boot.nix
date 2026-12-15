@@ -7,6 +7,7 @@
 {
   imports = [
     ./verity.nix
+    (import ./updates.nix { inherit id; })
     (import ./state.nix { inherit id swapGiB; })
   ];
   system.image = { inherit id version; };
