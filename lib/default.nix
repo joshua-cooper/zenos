@@ -32,15 +32,14 @@ let
     inherit pkgs release slotGiB;
     inherit (machine) config;
   };
-  sign = import ./sign.nix { inherit pkgs release payload; };
+  sign = import ./sign.nix {
+    inherit pkgs release;
+    inherit payload layout;
+  };
   layout = import ./layout.nix { inherit pkgs release slotGiB; };
   assemble = import ./assemble.nix {
-    inherit
-      pkgs
-      release
-      slotGiB
-      layout
-      ;
+    inherit pkgs release;
+    inherit slotGiB layout;
   };
   install = import ./install.nix { inherit pkgs assemble swapGiB; };
 in

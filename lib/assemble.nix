@@ -14,10 +14,10 @@ pkgs.writeShellApplication {
     mtools
   ];
   runtimeEnv = {
-    name = release;
+    inherit release;
     layout = layout.disk;
   };
-  text = ''
+  text = builtins.readFile ./write-image.sh + ''
     if (( $# < 3 || $# > 4 )); then
         echo "Usage: assemble CERT RELEASE NEW-IMAGE [SWAP-GIB]" >&2
         exit 1
@@ -26,7 +26,7 @@ pkgs.writeShellApplication {
         echo "Expected a swap size in GiB from 1 to 99999" >&2
         exit 1
     fi
-    image=$(realpath -m "$3")
+    image=$(new_image "$3")
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     stage-release "$1" "$2" "$work/release"
@@ -37,8 +37,7 @@ pkgs.writeShellApplication {
     if (( $# == 4 )); then echo "$4" > esp/loader/swap-gib; fi
     cp release/BOOTX64.EFI esp/EFI/systemd/systemd-bootx64.efi
     mv release/BOOTX64.EFI esp/EFI/BOOT/
-    mv "release/$name.efi" esp/EFI/Linux/
-    parts=release
-  ''
-  + builtins.readFile ./write-image.sh;
+    mv "release/$release.efi" esp/EFI/Linux/
+    write_image release "$image"
+  '';
 }
