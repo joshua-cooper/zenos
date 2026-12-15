@@ -135,6 +135,16 @@ blocks BPF helpers needed by [systemd-nsresourced](https://www.freedesktop.org/s
 to restrict managed user namespaces. The smoke test asks for a real
 mapping because the daemon can start with that interface disabled.
 
+### Crash reports
+
+The [laptop profile](../os/security.nix) disables system-wide core dumps.
+A crash can otherwise leave decrypted application memory in `/var` after
+homed closes the user's home. Even the [journal entry](https://www.freedesktop.org/software/systemd/man/262/systemd-coredump.html)
+can include the process environment. The profile disables the collector
+and sets the [kernel pattern](https://man7.org/linux/man-pages/man5/core.5.html)
+to empty with `core_uses_pid=0` so the kernel also skips local core files.
+Applications can still keep their own logs and crash reports.
+
 ## Contents of /usr
 
 [The manifest](../lib/usr.nix) selects the system packages, kernel modules,

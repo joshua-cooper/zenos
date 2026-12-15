@@ -15,6 +15,7 @@
         modules = [
           ./os/recovery.nix
           ./os/desktop.nix
+          ./os/security.nix
           ./os/usb.nix
           ./os/containers.nix
           ./os/framework.nix
