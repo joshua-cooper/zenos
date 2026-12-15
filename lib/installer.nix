@@ -119,10 +119,15 @@ let
               StandardInput = "tty-force";
               StandardOutput = "tty";
               StandardError = "tty";
+              # CopyBlocks=auto finds the source partitions through /usr.
               BindReadOnlyPaths = "/sysusr/usr:/usr";
               ExecStart = lib.getExe install;
             };
-            environment.TMPDIR = "/tmp";
+            environment = {
+              # /bin also points into /usr. Keep using the initrd tools.
+              PATH = config.boot.initrd.systemd.contents."/usr/bin".source;
+              TMPDIR = "/tmp";
+            };
           };
         };
       };
