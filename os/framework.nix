@@ -20,6 +20,7 @@
     cpu.intel.updateMicrocode = true;
     graphics.extraPackages = [ pkgs.intel-media-driver ];
     bluetooth.enable = true;
+    sensor.iio.enable = true;
   };
   services = {
     fwupd.enable = true;

@@ -41,6 +41,14 @@ then sign out and back in. The language applies to the account. The
 system default remains in the image. Time zone changes in Settings
 persist on encrypted `/var`.
 
+## Display brightness
+
+The Framework profile connects the ambient light sensor to GNOME.
+Choose [Automatic Screen Brightness](https://help.gnome.org/gnome-help/power-autobrightness.html)
+in **Settings → Power → Power Saving**. To check the sensor, run
+`monitor-sensor --light` from the active session and cover and uncover
+the sensor. The reported light level should change.
+
 ## Networking
 
 Use Settings for Wi-Fi, Ethernet and hotspots. NetworkManager stores
