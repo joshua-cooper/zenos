@@ -130,8 +130,10 @@ is 200 GiB. The file is sparse. Actual writes still use host storage.
 1. At the disk wizard, skip once and check that Enter returns to the wizard.
    Enroll a test disk passphrase. Create the first user and log into GNOME.
    Check `systemctl --failed` and `systemctl --user --failed`.
-   In a terminal, run `run0 id -u` and authenticate. Expect `0`. Immediately
-   run `run0 --no-ask-password id -u` and expect access denied.
+   Before authorizing any administrative commands, run
+   `run0 --no-ask-password id -u` in a new terminal and expect access denied.
+   Run `run0 id -u` and authenticate. Expect `0`. Repeat in the same shell
+   and expect `0` again, possibly without another prompt.
    Check that `sysctl kernel.core_pattern kernel.core_uses_pid` reports an
    empty pattern and zero.
 2. Open Files and Software. Install a Flatpak, start it and exercise a file

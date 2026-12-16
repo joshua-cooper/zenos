@@ -146,11 +146,10 @@ mapping because the daemon can start with that interface disabled.
 ### Laptop privileges
 
 [run0](https://www.freedesktop.org/software/systemd/man/262/run0.html)
-starts a separate transient service for each administrative command. The
-[polkit rule](../os/security.nix) requires fresh administrator approval
-for `org.freedesktop.systemd1.manage-units`. Otherwise a GNOME session can
-[reuse the authorization](https://polkit.pages.freedesktop.org/polkit/polkit.8.html)
-for a different command.
+starts a separate transient service for each administrative command.
+ZenOS uses systemd's default policy for `org.freedesktop.systemd1.manage-units`.
+In an active local session, [polkit](https://polkit.pages.freedesktop.org/polkit/polkit.8.html)
+can reuse a recent authorization for a different command in the same shell.
 
 The profile keeps privileged helpers for FUSE, GNOME Keyring, GVfs
 administration and PAM. Homed manages users, UDisks mounts removable

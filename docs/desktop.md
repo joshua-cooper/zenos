@@ -4,13 +4,14 @@
 
 The console wizard creates one administrator with an encrypted home.
 For an administrative command, use [run0](https://www.freedesktop.org/software/systemd/man/262/run0.html),
-for example `run0 bootctl status`. Expect a new authentication prompt each
-time. In GNOME it appears on the desktop. On a console it appears in the
-terminal. The laptop image omits `sudo`.
+for example `run0 bootctl status`. GNOME shows authentication prompts on
+the desktop. On a console they appear in the terminal. A later command
+in the same shell may reuse a recent authorization. The laptop image omits
+`sudo`.
 
-Use the account password for a cold login. Even if GDM supports a fingerprint
-for an open session, it cannot derive the LUKS key for a closed home from a
-fingerprint. Administrative authentication stays separate from the reader.
+Use the account password for a cold login. A fingerprint cannot unlock
+a closed LUKS home. On the Framework, an enrolled fingerprint can unlock
+an active GNOME session and authenticate polkit prompts.
 
 Use [homectl](https://www.freedesktop.org/software/systemd/man/262/homectl.html)
 to manage accounts and home sizes. GNOME's Users panel has limited support

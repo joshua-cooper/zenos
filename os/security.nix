@@ -3,14 +3,6 @@
   security = {
     sudo.enable = false;
     run0.enable = true;
-    # The default polkit action lets a subsequent transient unit reuse
-    # an earlier GNOME authorization, even for a different command.
-    polkit.extraConfig = ''
-      polkit.addRule(function(action) {
-        if (action.id == "org.freedesktop.systemd1.manage-units")
-          return polkit.Result.AUTH_ADMIN;
-      });
-    '';
 
     # homed manages accounts, UDisks handles removable media and
     # nsresourced allocates container IDs. None needs these wrappers.
