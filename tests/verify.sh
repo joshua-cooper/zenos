@@ -23,11 +23,11 @@ reject_keys() {
 
 cp -r keys wrong
 cp keys/db.key wrong/pcr.key
-reject_keys 'pcr.key does not match'
+reject_keys 'pcr signing key does not match'
 openssl x509 -in keys/db.crt -pubkey -noout > wrong/pcr.pem
 reject_keys 'Use separate keys'
 cp keys/verity.crt wrong/db.crt
-reject_keys 'db.key does not match'
+reject_keys 'db signing key does not match'
 rm -r wrong
 
 # Each failure must happen before assembly creates the destination.

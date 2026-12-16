@@ -36,12 +36,15 @@ in
       mtools
       qemu_kvm
       swtpm
+      softhsm
       gnugrep
       e2fsprogs
       second.assemble
     ];
     runtimeEnv = {
       tests = ./.;
+      OPENSSL_MODULES = "${pkgs.pkcs11-provider}/lib/ossl-modules";
+      PKCS11_PROVIDER_MODULE = "${pkgs.softhsm}/lib/softhsm/libsofthsm2.so";
       generateKeys = ../lib/keys.sh;
       firmware = "${pkgs.OVMFFull.fd}/FV";
       signFirst = pkgs.lib.getExe first.sign;

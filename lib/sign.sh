@@ -6,8 +6,10 @@ if [[ ${1:-} == --generate-keys ]]; then
     fi
     exec "$generateKeys" "$2" "${release%_*}" 3650
 fi
+provider=false
+if [[ ${1:-} == --pkcs11 ]]; then provider=true; shift; fi
 if (( $# < 2 || $# > 4 )); then
-    echo "Usage: sign-release KEYS RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
+    echo "Usage: sign-release [--pkcs11] KEYS RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
     exit 1
 fi
 if (( $# == 4 )) && ! [[ $4 =~ ^[a-f0-9]{64}$ ]]; then
@@ -18,15 +20,34 @@ keys=$(realpath -e -- "$1")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# Only public object names may appear in arguments and ukify logs.
+declare -A key
+efiSource=() ukiSource=() pcrSource=()
+if $provider; then
+    efiSource=(--private-key-source=provider:pkcs11)
+    ukiSource=(--signing-provider=pkcs11)
+    pcrSource=(--pcr-certificate="$keys/pcr.crt")
+fi
+
 # Check the three identities before creating any output or copying /usr.
-for role in db verity; do
-    openssl x509 -in "$keys/$role.crt" -noout -pubkey > "$work/$role.pem"
-done
-openssl pkey -pubin -in "$keys/pcr.pem" -pubout -out "$work/pcr.pem"
 for role in db verity pcr; do
-    openssl pkey -in "$keys/$role.key" -pubout -out "$work/public.pem"
+    key[$role]=$keys/$role.key
+    if $provider; then
+        key[$role]=$(<"$keys/$role.uri")
+        if ! [[ ${key[$role]} =~ ^pkcs11:[^?[:space:]]+$ ]]; then
+            echo "Expected a PKCS#11 URI without a query in $role.uri" >&2
+            exit 1
+        fi
+    fi
+    if [[ $role == pcr ]] && ! $provider; then
+        openssl pkey -pubin -in "$keys/pcr.pem" -pubout -out "$work/pcr.pem"
+    else
+        openssl x509 -in "$keys/$role.crt" -noout -pubkey > "$work/$role.pem"
+    fi
+    # A provider may export an RSA public key in PKCS#1 instead of SPKI.
+    openssl pkey -in "${key[$role]}" -pubout | openssl pkey -pubin -pubout > "$work/public.pem"
     if ! cmp -s "$work/public.pem" "$work/$role.pem"; then
-        echo "$role.key does not match its public key." >&2
+        echo "$role signing key does not match its public key." >&2
         exit 1
     fi
 done
@@ -48,7 +69,7 @@ openssl x509 -in "$keys/db.crt" -out db.crt
 openssl x509 -in "$keys/verity.crt" -out etc/verity.d/release.crt
 sign() {
     openssl cms -sign -binary -noattr -md sha256 -in "$1" \
-        -inkey "$keys/verity.key" -signer etc/verity.d/release.crt -outform DER -out "$2"
+        -inkey "${key[verity]}" -signer etc/verity.d/release.crt -outform DER -out "$2"
 }
 
 hash=$(<"$payload/usrhash")
@@ -65,7 +86,7 @@ test "$(stat -c %s "${sig[0]}")" -le 16384
 truncate -s 16384 "${sig[0]}"
 
 sign_efi() {
-    "$tools/systemd-sbsign" sign --private-key="$keys/db.key" --certificate=db.crt \
+    "$tools/systemd-sbsign" sign "${efiSource[@]}" --private-key="${key[db]}" --certificate=db.crt \
         --output="$2" "$1"
     sbverify --cert db.crt "$2"
 }
@@ -76,7 +97,7 @@ if [[ -f $payload/fwupdx64.efi ]]; then
     efi+=(fwupdx64.efi.signed)
 fi
 openssl cms -sign -binary -noattr -nodetach -md sha256 -in "$payload/ipe" \
-    -inkey "$keys/db.key" -signer db.crt -outform DER -out ipe.p7b
+    -inkey "${key[db]}" -signer db.crt -outform DER -out ipe.p7b
 cp "$payload/usrhash" etc/verity.d/usrhash
 printf '%s\n' "${efi[@]}" db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
     cpio -o -H newc --owner=0:0 > trust.cpio
@@ -87,12 +108,12 @@ uki() {
     ukify build --config=/dev/null --no-sign-kernel --stub="$payload/stub.efi" --linux="$payload/linux" \
         --initrd="$payload/${prefix}initrd" --initrd=trust.cpio --uname="$(<"$payload/uname")" \
         --cmdline="@$payload/${prefix}cmdline" --os-release="@$payload/os-release" --tools="$tools" \
-        --signtool=systemd-sbsign --secureboot-private-key="$keys/db.key" --secureboot-certificate=db.crt \
+        --signtool=systemd-sbsign "${ukiSource[@]}" --secureboot-private-key="${key[db]}" --secureboot-certificate=db.crt \
         --output="$output" "$@"
     sbverify --cert db.crt "$output"
 }
 
-uki "" "$release.efi" --pcr-banks=sha256 --pcr-private-key="$keys/pcr.key" \
+uki "" "$release.efi" --pcr-banks=sha256 "${pcrSource[@]}" --pcr-private-key="${key[pcr]}" \
     --phases=enter-initrd --sign-initrd-pcrs
 artifacts=("$release".usr-*.raw "$release.efi" BOOTX64.EFI pcr.pem)
 sha256sum "${artifacts[@]}" > SHA256SUMS

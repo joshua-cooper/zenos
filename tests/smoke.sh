@@ -3,7 +3,7 @@ mkdir "${1:?usage: smoke NEW-TEST-DIRECTORY}"
 cd "$1"
 bash "$generateKeys" keys "VM only" 2
 "$signFirst" keys release usb.raw
-"$signSecond" keys next
+bash "$tests/token.sh"
 "$signThird" keys third
 bash "$tests/verify.sh"
 bash "$tests/usb.sh"
