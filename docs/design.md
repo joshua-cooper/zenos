@@ -36,8 +36,10 @@ and verity checks. It has no PCR 11 signature authorizing state unlock.
 The EFI partition also carries the public certificate and enrollment
 instructions. Neither is a trust anchor. Before disk selection the installer
 compares the exact DER certificate from the signed UKI with the copy on FAT
-and an entry exported from firmware db. The installer service sees EFI
-variables read-only.
+and an entry exported from firmware db. An optional
+[firmware reference](operations.md#optional-firmware-reference) checks
+what enrollment preserved. It is signed into the installer only. The
+installer service sees EFI variables read-only.
 
 An explicit [repart layout](../lib/layout.nix) uses
 [`CopyBlocks=auto`](https://www.freedesktop.org/software/systemd/man/262/repart.d.html)

@@ -113,10 +113,38 @@ supplies signatures for paths already installed locally. Verification
 still checks their contents. Use a command-scoped cache key. Never add
 a release signing key to Nix.
 
+### Optional firmware reference
+
+For a first installation, capture the target's trust settings **before**
+adding the ZenOS certificate. From the running Linux system with Bash,
+coreutils and mokutil, run this in the checkout.
+
+```sh
+bash lib/firmware-id.sh > ~/firmware-id
+```
+
+Transfer this public value to the offline signer. Authenticate it like
+the source revision. Pass the digest as the fourth argument to make a
+USB image that checks those settings.
+
+```sh
+"$path/bin/sign-release" /secure/keys /out/zenos-1 /out/zenos-1-usb.raw "$(cat firmware-id)"
+```
+
+The reference lives in the signed installer. It covers the PK, KEK and
+dbx variables and the X.509 certificates exported from db. The installer
+excludes one exact match for the new certificate and compares the rest
+regardless of order. It does not track individual EFI file hashes in db.
+On a mismatch it offers no disk operations, including REBIND. Investigate
+the change first. For a different board or an intentional firmware change,
+prepare fresh media with the original keys and an appropriate reference,
+or omit the fourth argument for general-purpose media. The installed OS
+and updates are independent of this installer check.
+
 ## Install
 
 **Installing erases a whole disk.** Back up all data, test restoration and
-keep an independently bootable rescue system. A spare target lets you test
+keep a way to rewrite the ZenOS USB. A spare target lets you test
 first boot without losing the original installation. For a single disk,
 follow the [Framework rollout](rollout.md). The installer runs offline
 with public keys only.
@@ -166,12 +194,13 @@ apply to this signed USB.
 2. Boot the USB drive from the UEFI boot menu with Secure Boot enabled.
    The installer compares the certificate in the signed UKI with both the
    firmware db and the copy on the USB. Check the displayed SHA-256 against
-   your independent record. It also checks the full image before asking
-   for a destination.
+   your independent record. It also checks any signed
+   [firmware reference](#optional-firmware-reference) and the full image
+   before asking for a destination.
    Enter **CHECK** at the destination prompt to verify the installer,
    TPM capabilities and measured boot log without selecting a disk.
-   Press Enter to power off. This cannot test TPM enrollment, the installed
-   boot path or whether all previous firmware keys were retained.
+   Press Enter to power off. This cannot test TPM enrollment or the
+   installed boot path.
 3. Boot the USB again. Compare the listed disks with your records and
    enter the whole-disk path exactly as shown. An empty destination cancels.
    The installer repeats the checks before offering to erase the disk.

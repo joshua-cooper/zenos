@@ -65,6 +65,7 @@ The exit status is authoritative. Some guests fail deliberately.
 | `usb/obsolete.log` | Reject a TPM with SHA-256 but without the PolicyAuthorizeNV command |
 | `usb/check.log` | Match the SHA-256 of the enrolled certificate and complete preflight without writing a target |
 | `usb/certificate.log` | Replace the public certificate on the FAT partition and refuse even the disk prompt |
+| `usb/firmware.log` | Reject a mismatched signed firmware reference before disk selection |
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |
