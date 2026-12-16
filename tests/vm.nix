@@ -39,7 +39,7 @@ pkgs.writeShellApplication {
     else
       mkdir "$dir"
       cd "$dir"
-      bash ${./keys.sh}
+      bash ${../lib/keys.sh} keys "VM only" 2
       if [[ $mode == --usb ]]; then
         sign-release keys release usb.raw
         truncate -s "''${VM_DISK_SIZE:-200G}" disk.raw

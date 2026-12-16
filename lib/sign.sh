@@ -1,4 +1,11 @@
 umask 077
+if [[ ${1:-} == --generate-keys ]]; then
+    if (( $# != 2 )); then
+        echo "Usage: sign-release --generate-keys NEW-DIRECTORY" >&2
+        exit 1
+    fi
+    exec "$generateKeys" "$2" "${release%_*}" 3650
+fi
 if (( $# < 2 || $# > 3 )); then
     echo "Usage: sign-release KEYS RELEASE [USB-IMAGE]" >&2
     exit 1

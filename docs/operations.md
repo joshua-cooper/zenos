@@ -7,26 +7,15 @@ checkout, Nix expressions, build arguments or the store.
 
 ## Prepare the signing station once
 
-Use an offline machine with protected storage and a separate encrypted
-backup. The signer takes PEM files. The commands below use systemd 262's
-[ukify](https://www.freedesktop.org/software/systemd/man/262/ukify.html)
-and OpenSSL 3. The files are unencrypted inside that storage. Use a private
-temporary directory on the same encrypted volume if needed.
+First [build and authenticate the signer](#build-and-sign).
+Use a trusted offline machine and a private encrypted volume mounted at
+`/secure`. The files are unencrypted inside that volume. Check the clock.
+Run this once, outside Nix, with the verified signer path. A new directory
+is required. The signer includes [ukify](https://www.freedesktop.org/software/systemd/man/262/ukify.html)
+and OpenSSL.
 
 ```sh
-umask 077
-mkdir -m 700 /secure/keys
-cd /secure/keys
-ukify genkey --config=/dev/null --secureboot-certificate-validity=3650 \
-  --secureboot-certificate-common-name="ZenOS Secure Boot" \
-  --secureboot-private-key=db.key --secureboot-certificate=db.crt \
-  --pcr-private-key=pcr.key --pcr-public-key=pcr.pem
-openssl req -quiet -newkey rsa:3072 -noenc -x509 -sha256 -days 3650 \
-  -subj "/CN=ZenOS release" -addext "basicConstraints=critical,CA:FALSE" \
-  -addext "keyUsage=critical,digitalSignature" -keyout verity.key -out verity.crt
-openssl x509 -in db.crt -outform DER -out db.cer
-openssl x509 -in db.crt -noout -fingerprint -sha256
-openssl x509 -in verity.crt -noout -fingerprint -sha256
+"$path/bin/sign-release" --generate-keys /secure/keys
 ```
 
 | Private key | Purpose | Public material |
@@ -39,8 +28,11 @@ Keep all three private keys and their matching `db.crt`, `pcr.pem` and
 `verity.crt` in the signing directory. The signer checks each pair and
 rejects key reuse across roles before creating the release directory.
 
-Archive the public fingerprints independently. Reuse the same keys for
-updates. Plan key rotation with access to recovery and firmware settings.
+Keep the three printed SHA-256 file hashes independently. Test restoring
+a separate encrypted backup of the entire directory before enrollment.
+Reuse the same keys for updates. The [generator](../lib/keys.sh) creates
+certificates valid for 3650 days. Plan key rotation with access to recovery
+and firmware settings.
 Treat these certificates as pinned keys. In our OVMF tests the boot and
 update checks still passed after the certificates expired. Never rely on
 expiry for revocation or enroll a VM test key in real firmware.

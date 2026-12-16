@@ -21,6 +21,7 @@ pkgs.writeShellApplication {
   runtimeEnv = {
     inherit payload release;
     enrollment = ./secure-boot.txt;
+    generateKeys = pkgs.writeShellScript "generate-keys" (builtins.readFile ./keys.sh);
     layout = layout.usb;
     tools = "${pkgs.systemdUkify}/lib/systemd";
   };

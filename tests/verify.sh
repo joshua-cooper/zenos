@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Exercise the offline command separately from the short-lived VM keys.
+"${signFirst:?}" --generate-keys fresh
+test "$(stat -c %a fresh)" = 700
+for key in fresh/*.key; do test "$(stat -c %a "$key")" = 600; done
+if "$signFirst" --generate-keys fresh >rejected.log 2>&1; then exit 1; fi
+openssl x509 -in fresh/db.crt -outform DER | cmp - fresh/db.cer
+rm -r fresh
+
 # Supplying a matching pair for the wrong role must also fail.
 reject_keys() {
     if "${signFirst:?}" wrong rejected >rejected.log 2>&1; then exit 1; fi

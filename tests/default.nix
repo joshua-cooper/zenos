@@ -42,6 +42,7 @@ in
     ];
     runtimeEnv = {
       tests = ./.;
+      generateKeys = ../lib/keys.sh;
       firmware = "${pkgs.OVMFFull.fd}/FV";
       signFirst = pkgs.lib.getExe first.sign;
       signSecond = pkgs.lib.getExe second.sign;
