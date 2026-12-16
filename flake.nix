@@ -28,7 +28,12 @@
       checks.${system}.usr = import ./tests/usr.nix { inherit pkgs; };
       packages.${system} = {
         default = laptop;
-        inherit (laptop) sign assemble install yubikey;
+        inherit (laptop)
+          sign
+          assemble
+          install
+          yubikey
+          ;
       }
       // import ./tests { inherit pkgs mkImage laptop; };
     };
