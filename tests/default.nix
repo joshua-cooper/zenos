@@ -15,6 +15,7 @@ let
   first = build "1" [ ./recovery.nix ];
   second = build "2" [ (import ./install.nix first.install) ];
   third = build "3" [ ./containers.nix ];
+  fourth = build "4" [ ./alternate.nix ];
 in
 {
   vm = import ./vm.nix {
@@ -43,13 +44,15 @@ in
     ];
     runtimeEnv = {
       tests = ./.;
-      OPENSSL_MODULES = "${pkgs.pkcs11-provider}/lib/ossl-modules";
+      providerModules = "${pkgs.pkcs11-provider}/lib/ossl-modules";
       PKCS11_PROVIDER_MODULE = "${pkgs.softhsm}/lib/softhsm/libsofthsm2.so";
       generateKeys = ../lib/keys.sh;
       firmware = "${pkgs.OVMFFull.fd}/FV";
+      assembleFirst = pkgs.lib.getExe first.assemble;
       signFirst = pkgs.lib.getExe first.sign;
       signSecond = pkgs.lib.getExe second.sign;
       signThird = pkgs.lib.getExe third.sign;
+      signFourth = pkgs.lib.getExe fourth.sign;
     };
     text = builtins.readFile ./smoke.sh;
   };

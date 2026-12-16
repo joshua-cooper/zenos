@@ -2,6 +2,7 @@
 # Sign one update through a disposable software token. The signer sees
 # only public certificates and PKCS#11 URIs in its key directory.
 set -euo pipefail
+export OPENSSL_MODULES="${providerModules:?}"
 mkdir token public
 export SOFTHSM2_CONF=$PWD/softhsm.conf
 echo "directories.tokendir = $PWD/token" > "$SOFTHSM2_CONF"

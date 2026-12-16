@@ -8,8 +8,13 @@ if [[ ${1:-} == --generate-keys ]]; then
 fi
 provider=false
 if [[ ${1:-} == --pkcs11 ]]; then provider=true; shift; fi
+alternate=
+if [[ ${1:-} == --alternate ]]; then
+    alternate=$(realpath -e -- "${2:?Expected the alternate public directory}")
+    shift 2
+fi
 if (( $# < 2 || $# > 4 )); then
-    echo "Usage: sign-release [--pkcs11] KEYS RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
+    echo "Usage: sign-release [--pkcs11] [--alternate PUBLIC] KEYS RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
     exit 1
 fi
 if (( $# == 4 )) && ! [[ $4 =~ ^[a-f0-9]{64}$ ]]; then
@@ -57,6 +62,23 @@ if cmp -s "$work/db.pem" "$work/verity.pem" || cmp -s "$work/db.pem" "$work/pcr.
     exit 1
 fi
 
+mkdir "$work/alternate"
+if [[ $alternate ]]; then
+    for role in db verity; do
+        openssl x509 -in "$alternate/$role.crt" -out "$work/alternate/$role.crt"
+    done
+    openssl pkey -pubin -in "$alternate/pcr.pem" -pubout -out "$work/alternate/pcr.pem"
+    for role in db verity; do
+        openssl x509 -in "$work/alternate/$role.crt" -pubkey -noout > "$work/other-$role.pem"
+    done
+    if (( $(sha256sum "$work"/{db,verity,pcr,other-db,other-verity}.pem "$work/alternate/pcr.pem" |
+        cut -d' ' -f1 | sort -u | wc -l) != 6 )); then
+        echo "The two signers must use six distinct keys." >&2
+        exit 1
+    fi
+    chmod 755 "$work/alternate"
+    chmod 444 "$work/alternate/"*
+fi
 mkdir -- "$2"
 dest=$(realpath -- "$2")
 usb=
@@ -99,7 +121,9 @@ fi
 openssl cms -sign -binary -noattr -nodetach -md sha256 -in "$payload/ipe" \
     -inkey "${key[db]}" -signer db.crt -outform DER -out ipe.p7b
 cp "$payload/usrhash" etc/verity.d/usrhash
-printf '%s\n' "${efi[@]}" db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash |
+{ find alternate -print
+  printf '%s\n' "${efi[@]}" db.crt ipe.p7b etc/verity.d etc/verity.d/release.crt etc/verity.d/usrhash
+} |
     cpio -o -H newc --owner=0:0 > trust.cpio
 
 uki() {
@@ -116,6 +140,10 @@ uki() {
 uki "" "$release.efi" --pcr-banks=sha256 "${pcrSource[@]}" --pcr-private-key="${key[pcr]}" \
     --phases=enter-initrd --sign-initrd-pcrs
 artifacts=("$release".usr-*.raw "$release.efi" BOOTX64.EFI pcr.pem)
+if [[ $alternate ]]; then
+    cat alternate/{db.crt,verity.crt,pcr.pem} | sha256sum > alternate.sha256
+    artifacts+=(alternate.sha256)
+fi
 sha256sum "${artifacts[@]}" > SHA256SUMS
 sign SHA256SUMS SHA256SUMS.p7s
 
@@ -128,9 +156,10 @@ if [[ -n ${usb:-} ]]; then
     mkdir -p esp/EFI/BOOT
     uki installer- esp/EFI/BOOT/BOOTX64.EFI --initrd=install.cpio
     openssl x509 -in db.crt -outform DER -out esp/db.cer
+    if [[ $alternate ]]; then openssl x509 -in alternate/db.crt -outform DER -out esp/backup.cer; fi
     cp "$enrollment" esp/README.TXT
     write_image . --empty=create --size=auto "$usb"
     echo "Keep this SHA-256 separately. Verify db.cer before appending it to firmware db."
-    (cd esp && sha256sum db.cer)
+    (cd esp && sha256sum ./*.cer)
 fi
 mv "${artifacts[@]}" SHA256SUMS SHA256SUMS.p7s "$dest/"

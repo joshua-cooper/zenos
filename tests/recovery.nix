@@ -33,6 +33,20 @@ in
     ];
   };
   systemd.services.image-probe.script = lib.mkBefore ''
+    if test -f /run/image/alternate/db.crt; then
+      # Keep a recovery copy on a separate disposable virtual disk.
+      test -b /dev/vdc
+      head -c 64 /var/lib/test-recovery > /dev/vdc
+      touch /home/image-probe
+      cp /etc/machine-id /var/lib/image-probe
+      mount -o ro /dev/vdb /run/update --mkdir
+      if /usr/bin/image-update --check /run/update; then exit 1; fi
+      /usr/bin/image-update --check --alternate /run/update
+      /usr/bin/image-update --alternate /run/update < /var/lib/test-recovery
+      echo "PASS switch signer"
+      systemctl --no-block poweroff
+      exit
+    fi
     if test -e /var/lib/image-probe && test -s /var/lib/test-recovery; then
       # Removing the signature leaves the UKI measurements unchanged.
       uki=/boot/EFI/Linux/zen_1.efi

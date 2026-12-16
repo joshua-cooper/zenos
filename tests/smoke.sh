@@ -6,6 +6,7 @@ bash "$generateKeys" keys "VM only" 2
 bash "$tests/token.sh"
 "$signThird" keys third
 bash "$tests/verify.sh"
+bash "$tests/alternate.sh"
 bash "$tests/usb.sh"
 mkfs.ext4 -q -d next -F update.raw 800M
 mkfs.ext4 -q -d third -F reuse.raw 800M

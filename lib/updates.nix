@@ -53,6 +53,7 @@ in
   # These public files are authenticated by the running UKI.
   boot.initrd.systemd.tmpfiles.settings."image" = {
     "/run/image/db.crt".C.argument = "/db.crt";
+    "/run/image/alternate".C.argument = "/alternate";
     "/run/image/usrhash".C.argument = "/etc/verity.d/usrhash";
     # A user can authenticate update metadata without access to the ESP.
     "/run/image/verity.crt".C = {
@@ -127,6 +128,7 @@ in
         config.system.build.imagePolicy
         package
         pkgs.diffutils
+        pkgs.cryptsetup
         pkgs.sbsigntool
         pkgs.util-linux
       ];

@@ -9,14 +9,21 @@ trap finish EXIT
 check_enrollment() (
     cd "$(mktemp -d)"
     mokutil --is-sb-enabled
+    certificates=(db.cer)
     openssl x509 -in /db.crt -outform DER -out db.cer
-    if ! mcopy -i /dev/disk/by-designator/esp ::db.cer - | cmp -s db.cer -; then
-        echo "USB db.cer does not match the signed installer. Check the media."
-        exit 1
+    if [[ -f /alternate/db.crt ]]; then
+        openssl x509 -in /alternate/db.crt -outform DER -out backup.cer
+        certificates+=(backup.cer)
     fi
-    before=$("$firmwareId" "$PWD/db.cer")
+    for cert in "${certificates[@]}"; do
+        if ! mcopy -i /dev/disk/by-designator/esp "::$cert" - | cmp -s "$cert" -; then
+            echo "USB $cert does not match the signed installer. Check the media."
+            exit 1
+        fi
+    done
+    before=$("$firmwareId" "${certificates[@]/#/$PWD/}")
     echo "Firmware db and USB match the signed installer. Compare SHA-256 with the signer."
-    sha256sum db.cer
+    sha256sum "${certificates[@]}"
     if [[ -f /install/firmware-id ]]; then
         if [[ $before != "$(< /install/firmware-id)" ]]; then
             echo "PK, KEK, dbx or other db certificates differ from the signed reference."

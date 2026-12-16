@@ -1,13 +1,20 @@
 check=false
 if [[ ${1:-} == --check ]]; then check=true; shift; fi
+signer=/run/image
+other=/run/image/alternate
+if [[ ${1:-} == --alternate ]]; then
+    signer=/run/image/alternate
+    other=/run/image
+    shift
+fi
 if (( $# != 1 )) || [[ -z $1 ]]; then
-    echo "Usage: image-update [--check] DIRECTORY-OR-HTTPS-URL" >&2
+    echo "Usage: image-update [--check] [--alternate] DIRECTORY-OR-HTTPS-URL" >&2
     exit 1
 fi
 work=$(mktemp -d /var/tmp/update.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
-read_manifest /run/image/verity.crt "$1" "$work/release"
+read_manifest "$signer/verity.crt" "$1" "$work/release"
 uki=()
 for file in "${artifacts[@]}"; do
     if [[ $file == "$id"_*.efi ]]; then uki+=("$file"); fi
@@ -38,9 +45,18 @@ if test -d "/var/lib/image-pending/$current"; then
 fi
 # Keep the current release authorized until the new one passes boot checks.
 stage_files
-cmp /run/image/pcr.pem "$staging/pcr.pem"
-sbverify --cert /run/image/db.crt "$staging/${uki[0]}"
-sbverify --cert /run/image/db.crt "$staging/BOOTX64.EFI"
+cmp "$signer/pcr.pem" "$staging/pcr.pem"
+sbverify --cert "$signer/db.crt" "$staging/${uki[0]}"
+sbverify --cert "$signer/db.crt" "$staging/BOOTX64.EFI"
+if [[ -f $other/db.crt ]]; then
+    # A routine build must not silently drop the second identity.
+    cat "$other"/{db.crt,verity.crt,pcr.pem} | sha256sum | cmp - "$staging/alternate.sha256"
+fi
+if [[ $signer == /run/image/alternate ]]; then
+    echo "Verify disk recovery before changing the signing key. You will need it at boot."
+    cryptsetup open --test-passphrase --disable-external-tokens /dev/disk/by-designator/var-luks
+    echo "After boot, run image-reseal to restore TPM unlock."
+fi
 transfer=("$sysupdate" --transfer-source="$staging")
 "${transfer[@]}" list "$version"
 image-policy "$staging/${uki[0]}"

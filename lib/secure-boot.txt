@@ -3,10 +3,11 @@ Secure Boot for this installer
 1. Back up your files off the target drive. Keep a copy of this image on
    another computer that can rewrite the card. Connect power.
 2. Compare the SHA-256 of db.cer with the record from your offline signer.
-   On Linux, run "sha256sum db.cer" in this directory. This partition is
+   Repeat for backup.cer if present. Use sha256sum on Linux. This partition is
    writable. Never use a fingerprint from this card as your trust source.
 3. If the certificate is missing, use firmware setup to APPEND db.cer as
-   an X.509 certificate to the allowed signature database (db). Keep all
+   an X.509 certificate to the allowed signature database (db). Append
+   backup.cer the same way if present. Both are then required. Keep all
    existing entries, PK, KEK and dbx. Stop if append is unavailable or
    unclear. Never clear keys, enter Setup Mode, reset the TPM or replace
    a database for this installer. A file hash or shim MOK is insufficient.

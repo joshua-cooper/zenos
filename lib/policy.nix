@@ -15,6 +15,12 @@ let
     uki=''${1:-$(${package}/bin/bootctl --print-stub-path)}
     for file in "$uki" /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/BOOT/BOOTX64.EFI; do
       if ! ${pkgs.sbsigntool}/bin/sbverify --cert /run/image/db.crt "$file"; then
+        # A key change boots through the previous systemd-boot. The UKI
+        # itself must always match the current signing identity.
+        if [[ $file != "$uki" && -f /run/image/alternate/db.crt ]] &&
+           ${pkgs.sbsigntool}/bin/sbverify --cert /run/image/alternate/db.crt "$file"; then
+          continue
+        fi
         echo "Cannot verify installed EFI file $file" >&2
         exit 1
       fi

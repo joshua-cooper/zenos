@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run before enrollment, or pass the one DER certificate added since then.
+# Run before enrollment, or pass the exact DER certificates added since then.
 set -euo pipefail
 export LC_ALL=C
 work=$(mktemp -d)
@@ -7,7 +7,7 @@ trap 'rm -rf "$work"' EXIT
 (cd "$work" && mokutil --db --export)
 shopt -s nullglob
 
-# Keep duplicates. Only the exact new certificate may be absent from the
+# Keep duplicates. Only the exact new certificates may be absent from the
 # reference. Firmware can reorder the signature lists during enrollment.
 exclude() {
     local cert
@@ -20,7 +20,7 @@ exclude() {
     echo "Installer certificate missing from firmware db. Check Secure Boot settings." >&2
     exit 1
 }
-if (( $# )); then exclude "$1"; fi
+for added in "$@"; do exclude "$added"; done
 
 {
     for var in /sys/firmware/efi/efivars/{PK,KEK,dbx}-*; do sha256sum "$var"; done
