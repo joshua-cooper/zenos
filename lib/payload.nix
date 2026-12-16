@@ -63,6 +63,8 @@ let
           echo "The compressed usr filesystem exceeds slotGiB" >&2
           exit 1
         fi
+        # With no destination, --extract decodes every file in memory.
+        fsck.erofs --extract usr.raw
         cp -L ${definitions}/*.conf "$out/repart.d/"
         systemd-repart --offline=yes --empty=create --size=auto --dry-run=no \
           --seed=00000000-0000-0000-0000-000000000001 --root="$PWD" \

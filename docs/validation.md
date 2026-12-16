@@ -16,9 +16,11 @@ nix build .#default.payload.partitions .#default.payload.boot --no-link --rebuil
 
 [The flake check](../tests/usr.nix) compares filesystems made from
 independent files and an optimised store fixture. It extracts the EROFS
-image and checks hard links, aliases, modes and a link into `/var`. The last
-command asks Nix to reproduce both parts of the unsigned output. The signed
-artifacts, GPT and first-boot state are outside that reproducibility check.
+image and checks hard links, aliases, modes and a link into `/var`.
+Every image build also runs `fsck.erofs --extract` on the full filesystem
+before generating the verity tree. This checks that files can be decoded.
+The last command asks Nix to reproduce both parts of the unsigned output.
+The signed artifacts, GPT and first-boot state are outside that check.
 
 ## Automated boots
 
