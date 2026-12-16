@@ -1,6 +1,7 @@
 Secure Boot for this installer
 
-1. Back up your files and test a separate recovery system. Connect power.
+1. Back up your files off the target drive. Keep a copy of this image on
+   another computer that can rewrite the card. Connect power.
 2. Compare the SHA-256 of db.cer with the record from your offline signer.
    On Linux, run "sha256sum db.cer" in this directory. This partition is
    writable. Never use a fingerprint from this card as your trust source.
@@ -11,8 +12,10 @@ Secure Boot for this installer
    a database for this installer. A file hash or shim MOK is insufficient.
 4. Enable Secure Boot and boot this device from the UEFI boot menu.
    Compare the displayed SHA-256 again. At "Destination disk" enter CHECK.
-   This tests the installer and TPM without selecting a disk.
-5. Only after successful checks and a recovery test, boot again to install.
-   Installation erases the entire selected disk.
+   This tests this image and the TPM without selecting a disk. If a firmware
+   reference was signed into the installer, it also checks that PK, KEK,
+   dbx and the remaining db certificates still match.
+5. After successful checks, power off. Boot this same device again to
+   install. Installation erases the entire selected disk.
 
 The installer reads the firmware databases. It never enrolls keys.

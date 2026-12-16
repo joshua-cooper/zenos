@@ -80,6 +80,15 @@ grep -F "$(sha256sum db.cer)" check.log
 grep -F 'Installer, Secure Boot and TPM checks passed. No disk selected.' check.log
 test "$(stat -c %b target.raw)" = 0
 
+# A valid signing key alone cannot satisfy a signed firmware reference.
+mv disk.raw generic.raw
+"${signFirst:?}" ../keys pinned disk.raw "$(printf '%064d' 0)"
+dialog firmware.log
+grep -F 'differ from the signed reference' firmware.log
+if grep -Fq 'Destination disk' firmware.log; then exit 1; fi
+test "$(stat -c %b target.raw)" = 0
+mv -f generic.raw disk.raw
+
 # A replaced public certificate must stop the installer before disk selection.
 openssl x509 -in ../keys/verity.crt -outform DER | mcopy -o -i "$esp" - ::db.cer
 dialog certificate.log

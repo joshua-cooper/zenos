@@ -9,6 +9,7 @@ let
   host = machine.config;
   inherit (machine) pkgs;
   inherit (pkgs) lib;
+  firmwareId = pkgs.writeShellScript "firmware-id" (builtins.readFile ./firmware-id.sh);
   hardwareParam =
     param:
     param == "efi=disable_early_pci_dma"
@@ -22,7 +23,7 @@ let
   install = pkgs.writeShellApplication {
     name = "install-from-usb";
     runtimeEnv = {
-      inherit release;
+      inherit release firmwareId;
       inherit (config.system.build) imagePcrlock;
       defaultSwap = swapGiB;
       minimumMiB = layout.sizes.minimum;
@@ -90,6 +91,7 @@ let
           };
           storePaths = [
             (lib.getExe install)
+            firmwareId
             # mkfs.fat uses code page 850 for volume labels.
             "${pkgs.glibc}/lib/gconv/IBM850.so"
             "${pkgs.glibc}/lib/gconv/gconv-modules"

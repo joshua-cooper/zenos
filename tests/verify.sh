@@ -9,6 +9,11 @@ if "$signFirst" --generate-keys fresh >rejected.log 2>&1; then exit 1; fi
 openssl x509 -in fresh/db.crt -outform DER | cmp - fresh/db.cer
 rm -r fresh
 
+if "$signFirst" keys rejected bad.raw invalid >rejected.log 2>&1; then exit 1; fi
+test ! -e rejected
+test ! -e bad.raw
+grep -F 'Expected the SHA-256' rejected.log
+
 # Supplying a matching pair for the wrong role must also fail.
 reject_keys() {
     if "${signFirst:?}" wrong rejected >rejected.log 2>&1; then exit 1; fi

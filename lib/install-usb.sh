@@ -14,16 +14,17 @@ check_enrollment() (
         echo "USB db.cer does not match the signed installer. Check the media."
         exit 1
     fi
-    mokutil --db --export
-    for cert in DB-*.der; do
-        if cmp -s db.cer "$cert"; then
-            echo "Firmware db and USB match the signed installer. Compare SHA-256 with the signer."
-            sha256sum db.cer
-            exit 0
+    before=$("$firmwareId" "$PWD/db.cer")
+    echo "Firmware db and USB match the signed installer. Compare SHA-256 with the signer."
+    sha256sum db.cer
+    if [[ -f /install/firmware-id ]]; then
+        if [[ $before != "$(< /install/firmware-id)" ]]; then
+            echo "PK, KEK, dbx or other db certificates differ from the signed reference."
+            echo "Check firmware settings. Disk unchanged."
+            exit 1
         fi
-    done
-    echo "Installer certificate missing from firmware db. Check Secure Boot settings."
-    exit 1
+        echo "PK, KEK, dbx and all other db certificates match the signed reference."
+    fi
 )
 
 echo "Install $release"

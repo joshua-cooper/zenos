@@ -6,8 +6,12 @@ if [[ ${1:-} == --generate-keys ]]; then
     fi
     exec "$generateKeys" "$2" "${release%_*}" 3650
 fi
-if (( $# < 2 || $# > 3 )); then
-    echo "Usage: sign-release KEYS RELEASE [USB-IMAGE]" >&2
+if (( $# < 2 || $# > 4 )); then
+    echo "Usage: sign-release KEYS RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
+    exit 1
+fi
+if (( $# == 4 )) && ! [[ $4 =~ ^[a-f0-9]{64}$ ]]; then
+    echo "Expected the SHA-256 from firmware-id.sh." >&2
     exit 1
 fi
 keys=$(realpath -e -- "$1")
@@ -35,7 +39,7 @@ fi
 mkdir -- "$2"
 dest=$(realpath -- "$2")
 usb=
-if (( $# == 3 )); then usb=$(new_image "$3"); fi
+if (( $# >= 3 )); then usb=$(new_image "$3"); fi
 cd "$work"
 
 # Embed one public certificate per role, even for combined PEM inputs.
@@ -98,6 +102,7 @@ if [[ -n ${usb:-} ]]; then
     # Bind the target EFI files and the exact signature slot to the installer UKI.
     copy_efi . install
     cp "${sig[0]}" install/verity-sig.raw
+    if (( $# == 4 )); then printf '%s\n' "$4" > install/firmware-id; fi
     find install -print | cpio -o -H newc --owner=0:0 > install.cpio
     mkdir -p esp/EFI/BOOT
     uki installer- esp/EFI/BOOT/BOOTX64.EFI --initrd=install.cpio
