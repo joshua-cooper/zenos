@@ -59,6 +59,7 @@ pkgs.symlinkJoin {
   ];
   passthru = {
     inherit machine payload sign;
+    yubikey = import ./yubikey.nix { inherit pkgs sign; };
     inherit (disk) assemble install;
   };
 }
