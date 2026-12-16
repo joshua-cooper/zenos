@@ -90,15 +90,22 @@ nix copy --to "file:///mnt/usb/cache?compression=zstd&secret-key=/secure/builder
 ```
 
 On the signing station use an independently authenticated `builder.pub` and
-`path`. With a trusted Nix user and an isolated store, import and
+`path`. With a trusted Nix account and an isolated store, import and
 [verify the entire closure](https://nix.dev/manual/nix/latest/command-ref/new-cli/nix3-store-verify).
-Stop on any verification error.
+Stop on any verification error. The example uses the official multi-user
+Nix installation. Its daemon ignores a regular user's override of
+[`trusted-public-keys`](https://nix.dev/manual/nix/2.36/command-ref/conf-file.html#conf-trusted-public-keys).
+Use administrator privileges only for import and verification. Keep the
+key volume locked until both commands succeed.
 
 ```sh
 pub=$(cat /trusted/builder.pub)
-nix copy --trusted-public-keys "$pub" --from file:///mnt/usb/cache "$path"
-nix store verify --recursive --sigs-needed 1 --trusted-public-keys "$pub" \
-  --substituter file:///mnt/usb/cache "$path"
+cache=file:///mnt/usb/cache
+nixbin=/nix/var/nix/profiles/default/bin/nix
+sudo "$nixbin" --extra-experimental-features nix-command copy \
+  --trusted-public-keys "$pub" --from "$cache" "$path"
+sudo "$nixbin" --extra-experimental-features nix-command store verify \
+  --recursive --sigs-needed 1 --trusted-public-keys "$pub" --substituter "$cache" "$path"
 ```
 
 The [substituter](https://nix.dev/manual/nix/2.36/command-ref/new-cli/nix3-store-verify)
