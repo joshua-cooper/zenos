@@ -64,7 +64,7 @@ in
       enable = true;
       favoriteAppsOverride = ''
         [org.gnome.shell]
-        favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Console.desktop']
+        favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Console.desktop']
       '';
     };
     displayManager.gdm.enable = true;
