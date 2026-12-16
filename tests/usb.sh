@@ -7,6 +7,7 @@ bash "${tests:?}/firmware.sh" "${firmware:?}/OVMF_VARS.fd" ../keys/db.crt
 offset=$(sfdisk --json ../usb.raw | jq '.partitiontable | .sectorsize * .partitions[0].start')
 mcopy -i "../usb.raw@@$offset" ::db.cer db.cer
 openssl x509 -in ../keys/db.crt -outform DER | cmp - db.cer
+mtype -i "../usb.raw@@$offset" ::README.TXT | grep -F 'APPEND db.cer'
 mcopy -i "../usb.raw@@$offset" ::EFI/BOOT/BOOTX64.EFI installer.efi
 sbverify --cert ../keys/db.crt installer.efi
 ukify inspect installer.efi --json=short | jq -e '
@@ -74,8 +75,18 @@ grep -F 'Cannot validate TPM measurements. Disk unchanged.' measurement.log
 mdel -i "$esp" ::EFI/BOOT/BOOTX64.EFI.extra.d/test.cred
 
 dialog check.log 'Destination disk' CHECK
+grep -F 'Firmware db and USB match the signed installer' check.log
+grep -F "$(sha256sum db.cer)" check.log
 grep -F 'Installer, Secure Boot and TPM checks passed. No disk selected.' check.log
 test "$(stat -c %b target.raw)" = 0
+
+# A replaced public certificate must stop the installer before disk selection.
+openssl x509 -in ../keys/verity.crt -outform DER | mcopy -o -i "$esp" - ::db.cer
+dialog certificate.log
+grep -F 'USB db.cer does not match' certificate.log
+if grep -Fq 'Destination disk' certificate.log; then exit 1; fi
+test "$(stat -c %b target.raw)" = 0
+mcopy -o -i "$esp" db.cer ::db.cer
 
 # Leave the superblock intact to exercise the full media check.
 python3 "$tests/tamper.py" zen_1 8388608

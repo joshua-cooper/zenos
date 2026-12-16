@@ -4,7 +4,30 @@ finish() {
 }
 trap finish EXIT
 
+# Only the copy inside the signed UKI is authoritative. The FAT filesystem
+# is writable, and the firmware can also accept an EFI file by hash.
+check_enrollment() (
+    cd "$(mktemp -d)"
+    mokutil --is-sb-enabled
+    openssl x509 -in /db.crt -outform DER -out db.cer
+    if ! mcopy -i /dev/disk/by-designator/esp ::db.cer - | cmp -s db.cer -; then
+        echo "USB db.cer does not match the signed installer. Check the media."
+        exit 1
+    fi
+    mokutil --db --export
+    for cert in DB-*.der; do
+        if cmp -s db.cer "$cert"; then
+            echo "Firmware db and USB match the signed installer. Compare SHA-256 with the signer."
+            sha256sum db.cer
+            exit 0
+        fi
+    done
+    echo "Installer certificate missing from firmware db. Check Secure Boot settings."
+    exit 1
+)
+
 echo "Install $release"
+check_enrollment
 echo "Checking the installation media..."
 hash=$(< /etc/verity.d/usrhash)
 veritysetup verify /dev/disk/by-designator/usr-verity-data /dev/disk/by-designator/usr-verity "$hash"

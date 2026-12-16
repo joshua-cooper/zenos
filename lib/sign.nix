@@ -20,6 +20,7 @@ pkgs.writeShellApplication {
   ];
   runtimeEnv = {
     inherit payload release;
+    enrollment = ./secure-boot.txt;
     layout = layout.usb;
     tools = "${pkgs.systemdUkify}/lib/systemd";
   };

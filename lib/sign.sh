@@ -95,8 +95,9 @@ if [[ -n ${usb:-} ]]; then
     mkdir -p esp/EFI/BOOT
     uki installer- esp/EFI/BOOT/BOOTX64.EFI --initrd=install.cpio
     openssl x509 -in db.crt -outform DER -out esp/db.cer
+    cp "$enrollment" esp/README.TXT
     write_image . --empty=create --size=auto "$usb"
-    echo "Check the USB db.cer fingerprint before enrolling it in firmware."
-    openssl x509 -in db.crt -noout -sha256 -fingerprint
+    echo "Keep this SHA-256 separately. Verify db.cer before appending it to firmware db."
+    (cd esp && sha256sum db.cer)
 fi
 mv "${artifacts[@]}" SHA256SUMS SHA256SUMS.p7s "$dest/"

@@ -38,7 +38,8 @@ The exit status is authoritative. Some guests fail deliberately.
 | `rejected.log` | Last of several negative tests for manifest, size and checksum verification |
 | `usb/bank.log` and `usb/measurement.log` | Refuse installation without a SHA-256 bank or with an unexpected [credential measured into PCR 12](https://www.freedesktop.org/software/systemd/man/262/systemd-stub.html) |
 | `usb/obsolete.log` | Reject a TPM with SHA-256 but without the PolicyAuthorizeNV command |
-| `usb/check.log` | Complete the installer preflight without selecting or writing a target |
+| `usb/check.log` | Match the SHA-256 of the enrolled certificate and complete preflight without writing a target |
+| `usb/certificate.log` | Replace the public certificate on the FAT partition and refuse even the disk prompt |
 | `usb/corrupt.log` | Catch damage inside the USB image before disk selection |
 | `usb/source.log` and `usb/cancel.log` | Reject the writable source and an incorrect disk name, leaving the target untouched |
 | `usb/small.log` | Reject an undersized target and use the reported minimum for the remaining USB tests |

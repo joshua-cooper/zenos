@@ -82,6 +82,8 @@ let
           extraBin = {
             mcopy = "${pkgs.mtools}/bin/mcopy";
             cmp = "${pkgs.diffutils}/bin/cmp";
+            mokutil = "${pkgs.mokutil}/bin/mokutil";
+            openssl = "${pkgs.openssl}/bin/openssl";
             systemd-id128 = "${config.boot.initrd.systemd.package}/bin/systemd-id128";
             veritysetup = "${pkgs.cryptsetup}/bin/veritysetup";
             systemd-repart = "${config.boot.initrd.systemd.package}/bin/systemd-repart";
@@ -120,7 +122,10 @@ let
               StandardOutput = "tty";
               StandardError = "tty";
               # CopyBlocks=auto finds the source partitions through /usr.
-              BindReadOnlyPaths = "/sysusr/usr:/usr";
+              BindReadOnlyPaths = [
+                "/sysusr/usr:/usr"
+                "/sys/firmware/efi/efivars"
+              ];
               ExecStart = lib.getExe install;
             };
             environment = {

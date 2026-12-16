@@ -1,0 +1,18 @@
+Secure Boot for this installer
+
+1. Back up your files and test a separate recovery system. Connect power.
+2. Compare the SHA-256 of db.cer with the record from your offline signer.
+   On Linux, run "sha256sum db.cer" in this directory. This partition is
+   writable. Never use a fingerprint from this card as your trust source.
+3. If the certificate is missing, use firmware setup to APPEND db.cer as
+   an X.509 certificate to the allowed signature database (db). Keep all
+   existing entries, PK, KEK and dbx. Stop if append is unavailable or
+   unclear. Never clear keys, enter Setup Mode, reset the TPM or replace
+   a database for this installer. A file hash or shim MOK is insufficient.
+4. Enable Secure Boot and boot this device from the UEFI boot menu.
+   Compare the displayed SHA-256 again. At "Destination disk" enter CHECK.
+   This tests the installer and TPM without selecting a disk.
+5. Only after successful checks and a recovery test, boot again to install.
+   Installation erases the entire selected disk.
+
+The installer reads the firmware databases. It never enrolls keys.
