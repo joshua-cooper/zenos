@@ -64,7 +64,7 @@ in
       enable = true;
       favoriteAppsOverride = ''
         [org.gnome.shell]
-        favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Ptyxis.desktop']
+        favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Console.desktop']
       '';
     };
     displayManager.gdm.enable = true;
@@ -129,6 +129,6 @@ in
   # Native portal file chooser and host terminal. Install other apps in Software.
   environment.systemPackages = with pkgs; [
     nautilus
-    ptyxis
+    gnome-console
   ];
 }

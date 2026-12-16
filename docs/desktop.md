@@ -93,8 +93,8 @@ USB protection settings. A logged-in user can change those settings.
 
 Use GNOME Software to install and update Flatpaks. Flathub is configured as
 a system remote. Files provides the native file chooser used by desktop
-portals, and Ptyxis opens a host shell. A web browser, document editors and
-other applications can be installed at runtime.
+portals, and GNOME Console opens a host shell. A web browser, document
+editors and other applications can be installed at runtime.
 
 ```sh
 flatpak remotes --show-details
