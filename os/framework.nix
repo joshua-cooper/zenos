@@ -22,11 +22,11 @@
     bluetooth.enable = true;
     sensor.iio.enable = true;
   };
+  # Limit fingerprint authentication to polkit and GDM's dedicated stack.
+  security.pam.services.polkit-1.fprintAuth = true;
   services = {
     fwupd.enable = true;
     hardware.bolt.enable = true;
-    # GDM has its own fingerprint stack. Keep administrative prompts
-    # separate from the sensor used to unlock an active session.
     fprintd = {
       enable = true;
       enablePam = false;
