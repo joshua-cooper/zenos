@@ -7,6 +7,9 @@ and complete OS. It runs offline. No other distribution is required.
 Keep a copy of the signed image on the second x86-64 Linux computer so
 you can rewrite the card if the Framework cannot boot.
 
+For [two provisioned YubiKeys](yubikey.md), use the hardware signing
+guide in place of the software key generation and signing steps below.
+
 ## Before changing the laptop
 
 1. Back up personal files, credentials and the source **off the SSD**. Check
@@ -62,15 +65,17 @@ device, check the written bytes before mounting its EFI partition.
 sudo cmp -n "$(stat -c %s "$image")" "$image" "$card"
 ```
 
-Read `README.TXT` on the EFI partition. Run `sha256sum db.cer` there and
-compare with the offline signer's independent record. Stop on any mismatch.
+Read `README.TXT` on the EFI partition. Run `sha256sum db.cer` there.
+Check `backup.cer` too if present. Compare each hash with the offline
+signer's independent record. Stop on any mismatch.
 Eject the card. Disconnect unrelated drives from the Framework.
 
 ## Enroll and boot twice
 
 1. Insert the card and tap **F2**. Under [Administer Secure Boot → DB Options](operations.md#framework-laptop-13-pro),
    proceed only if firmware explicitly supports **appending** the card's
-   `db.cer` as an X.509 certificate to **db**. Preserve the current keys.
+   `db.cer` as an X.509 certificate to **db**. Append `backup.cer` too if
+   present. Preserve the current keys.
    Never clear or restore databases, enter Setup Mode, change PK or KEK,
    reset the TPM or flash firmware to get past this step. Stop if unsure.
    Enable **Enforce Secure Boot** and save. The installer cannot establish

@@ -17,6 +17,7 @@ Kernel lockdown prevents hibernation on this build.
 
 For a direct install on the Framework's internal SSD, follow the
 [one-card rollout plan](docs/rollout.md) before changing firmware or erasing a disk.
+For hardware signing, see [two independent YubiKey signers](docs/yubikey.md).
 
 ## Try it without touching a disk
 
