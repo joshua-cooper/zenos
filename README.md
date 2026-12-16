@@ -15,6 +15,9 @@ tested in KVM with OVMF and a software TPM. A real Framework installation still
 needs firmware trust setup and hardware validation. Treat it as experimental.
 Kernel lockdown prevents hibernation on this build.
 
+For a direct install on the Framework's internal SSD, follow the
+[one-card rollout plan](docs/rollout.md) before changing firmware or erasing a disk.
+
 ## Try it without touching a disk
 
 On an x86-64 Linux host with Nix flakes, KVM access and a graphical session,
@@ -56,7 +59,7 @@ result/bin/sign-release /secure/keys /out/zenos-1 /out/zenos-1-usb.raw
 ```
 
 Run the second command on a trusted offline machine after
-[preparing the keys](docs/operations.md#prepare-the-signing-station-once).
+[generating and backing up the keys](docs/operations.md#prepare-the-signing-station-once).
 It makes the update files and a bootable USB image. Omit the last argument
 for an update alone. The installer runs without a network or a Nix installation.
 Read the [disk and firmware requirements](docs/operations.md#install)

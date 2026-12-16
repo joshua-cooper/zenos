@@ -97,23 +97,31 @@ Stop on any verification error.
 ```sh
 pub=$(cat /trusted/builder.pub)
 nix copy --trusted-public-keys "$pub" --from file:///mnt/usb/cache "$path"
-nix store verify --recursive --sigs-needed 1 --trusted-public-keys "$pub" "$path"
+nix store verify --recursive --sigs-needed 1 --trusted-public-keys "$pub" \
+  --substituter file:///mnt/usb/cache "$path"
 ```
+
+The [substituter](https://nix.dev/manual/nix/2.36/command-ref/new-cli/nix3-store-verify)
+supplies signatures for paths already installed locally. Verification
+still checks their contents. Use a command-scoped cache key. Never add
+a release signing key to Nix.
 
 ## Install
 
 **Installing erases a whole disk.** Back up all data, test restoration and
-keep an independently bootable rescue system. Test the signed USB installer
-on a spare target before relying on it. The installer runs offline with
-public keys only.
+keep an independently bootable rescue system. A spare target lets you test
+first boot without losing the original installation. For a single disk,
+follow the [Framework rollout](rollout.md). The installer runs offline
+with public keys only.
 
 1. Check for a stable SMBIOS product UUID, UEFI Secure Boot in user mode
    and TPM 2.0 with a SHA-256 bank and `PolicyAuthorizeNV`. Add the public Secure Boot
    certificate (`db.cer` for DER) to the firmware **db** using a supported
-   owner enrollment method. Firmware that supports file import can read
-   `db.cer` from the root of the USB's writable EFI partition.
+   owner enrollment method. The root of the USB's writable EFI partition
+   contains `db.cer` for firmware import and `README.TXT` with instructions.
    Compare the SHA-256 fingerprint with the one printed by the offline
-   signer, using an independent record. The installer never enrolls keys.
+   signer, using an independent record. The installer needs this trust
+   before it can start. It never enrolls keys.
    Linux needs the certificate in its platform keyring to
    verify the integrity policy. Enrolling individual EFI file hashes alone
    is insufficient. Preserve PK, KEK, dbx,
@@ -149,11 +157,14 @@ apply to this signed USB.
    the USB drive. Let it finish and eject it.
    Keep the signing keys on the offline station.
 2. Boot the USB drive from the UEFI boot menu with Secure Boot enabled.
-   The installer checks the full image before asking for a destination.
+   The installer compares the certificate in the signed UKI with both the
+   firmware db and the copy on the USB. Check the displayed SHA-256 against
+   your independent record. It also checks the full image before asking
+   for a destination.
    Enter **CHECK** at the destination prompt to verify the installer,
    TPM capabilities and measured boot log without selecting a disk.
-   Press Enter to power off. This cannot test enrollment or the installed
-   boot path. Keep the rescue system available.
+   Press Enter to power off. This cannot test TPM enrollment, the installed
+   boot path or whether all previous firmware keys were retained.
 3. Boot the USB again. Compare the listed disks with your records and
    enter the whole-disk path exactly as shown. An empty destination cancels.
    The installer repeats the checks before offering to erase the disk.

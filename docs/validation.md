@@ -22,6 +22,31 @@ before generating the verity tree. This checks that files can be decoded.
 The last command asks Nix to reproduce both parts of the unsigned output.
 The signed artifacts, GPT and first-boot state are outside that check.
 
+## Independent builds and CI
+
+For each change, start with `nix flake check`. With GitHub Actions use
+[read-only permissions and pinned actions](https://docs.github.com/en/actions/reference/security/secure-use).
+Keep the release keys and physical signing machine outside CI. For unsigned
+builds on main, use a separate disposable runner with enough space. One cold
+Linux VM build used about 21 GiB of additional disk, more than the
+[14 GB on standard hosted Linux runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+Keep the trusted builder's Nix store warm. Give untrusted jobs no write
+access to its cache.
+
+Compare independent builds of the same clean commit, lock file and version.
+Require sandboxing on both builders. The store path alone does not prove
+that two builds produced identical bytes. Compare these hashes on both
+machines, then use the reviewed, trusted builder's signer.
+
+```sh
+nix build .#default.payload.partitions .#default.payload.boot -o component
+nix hash path "$(readlink component)" "$(readlink component-1)"
+```
+
+Keep release approval and version selection manual. Transfer the complete
+signed directory via SCP or serve it over HTTPS. The current desktop
+`/usr` file alone exceeds the [2 GiB GitHub release asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
+
 ## Automated boots
 
 ```sh
@@ -199,7 +224,7 @@ that the profiles survived.
 ## Before daily use on the Framework
 
 VM tests do not establish hardware compatibility. Start on a spare disk
-with a tested rescue path.
+if available. For a single internal disk, [rehearse recovery first](rollout.md).
 
 - Check the firmware trust database, SHA-256 TPM event log, boot selection
   and recovery after a cold start. Run `bootctl status`, `run0 systemd-analyze
