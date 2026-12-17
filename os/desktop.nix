@@ -160,6 +160,8 @@ in
     url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";
   };
+  # The Manage Printing launcher opens the disabled CUPS web interface.
+  environment.extraSetup = "rm -f $out/share/applications/cups.desktop";
   # Avoid pulling in scanner drivers through ipp-usb.
   hardware.sane.enable = false;
   programs.gnome-disks.enable = true;
