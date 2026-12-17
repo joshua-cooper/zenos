@@ -121,6 +121,7 @@ in
     url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";
   };
+  programs.gnome-disks.enable = true;
   programs.bash.vteIntegration = true;
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
