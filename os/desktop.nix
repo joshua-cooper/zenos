@@ -131,5 +131,9 @@ in
     nautilus
     gnome-console
     yelp
+    # Register only the thumbnailer from Papers, already pulled in by Sushi.
+    (pkgs.linkFarm "papers-thumbnailer" {
+      "share/thumbnailers/papers.thumbnailer" = "${papers}/share/thumbnailers/papers.thumbnailer";
+    })
   ];
 }
