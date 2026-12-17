@@ -19,6 +19,7 @@
           ./os/usb.nix
           ./os/containers.nix
           ./os/framework.nix
+          ./os/signing.nix
         ];
       };
     in
@@ -28,6 +29,7 @@
       checks.${system}.usr = import ./tests/usr.nix { inherit pkgs; };
       packages.${system} = {
         default = laptop;
+        inherit (laptop.payload) update;
         inherit (laptop)
           sign
           assemble

@@ -23,28 +23,5 @@ if (( $# < 2 )); then
     echo "Usage: sign-yubikey [--alternate PUBLIC] PUBLIC RELEASE [USB-IMAGE [FIRMWARE-ID]]" >&2
     exit 1
 fi
-# Multiple OpenSSL and systemd processes need the same PIN. Only the
-# temporary filename enters their configuration. Never log the PIN.
-test "$(stat -f -c %T /dev/shm)" = tmpfs
 dir=$(mktemp -d /dev/shm/zenos.XXXXXXXX)
 trap 'rm -rf "$dir"' EXIT
-export OPENSSL_MODULES="$providerModules" OPENSSL_CONF=$dir/openssl.cnf
-cat > "$OPENSSL_CONF" <<CONF
-openssl_conf = init
-[init]
-providers = providers
-[providers]
-default = normal
-pkcs11 = token
-[normal]
-activate = 1
-[token]
-pkcs11-module-token-pin = file:$dir/pin
-activate = 1
-CONF
-IFS= read -rs -p 'YubiKey PIV PIN: ' pin </dev/tty
-echo
-printf '%s' "$pin" > "$dir/pin"
-unset pin
-echo "Touch the signing YubiKey each time it flashes. There may be a pause between signatures."
-sign-release --pkcs11 "$@"

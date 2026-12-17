@@ -1,0 +1,6 @@
+policy_name=image policy_version=1.0.0
+DEFAULT action=ALLOW
+DEFAULT op=KMODULE action=DENY
+DEFAULT op=FIRMWARE action=DENY
+op=KMODULE dmverity_roothash=sha256:@hash@ action=ALLOW
+op=FIRMWARE dmverity_roothash=sha256:@hash@ action=ALLOW

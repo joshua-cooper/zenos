@@ -38,6 +38,7 @@ in
       qemu_kvm
       swtpm
       softhsm
+      opensc
       gnugrep
       e2fsprogs
       second.assemble
@@ -50,6 +51,18 @@ in
       firmware = "${pkgs.OVMFFull.fd}/FV";
       assembleFirst = pkgs.lib.getExe first.assemble;
       signFirst = pkgs.lib.getExe first.sign;
+      unsigned = second.payload.update;
+      hostSign = pkgs.lib.getExe (
+        import ../lib/image-sign.nix {
+          inherit pkgs;
+          systemd = pkgs.systemd;
+          id = "zen";
+          version = "1";
+          trust = "running";
+          module = "${pkgs.softhsm}/lib/softhsm/libsofthsm2.so";
+          providerOptions = "pkcs11-module-quirks = no-deinit";
+        }
+      );
       signSecond = pkgs.lib.getExe second.sign;
       signThird = pkgs.lib.getExe third.sign;
       signFourth = pkgs.lib.getExe fourth.sign;

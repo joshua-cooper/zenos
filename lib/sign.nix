@@ -25,5 +25,11 @@ pkgs.writeShellApplication {
     layout = layout.usb;
     tools = "${pkgs.systemdUkify}/lib/systemd";
   };
-  text = builtins.readFile ./write-image.sh + builtins.readFile ./sign.sh;
+  text = ''
+    ${builtins.readFile ./write-image.sh}
+    sign_update() {
+      ${builtins.readFile ./sign.sh}
+    }
+    ${builtins.readFile ./sign-release.sh}
+  '';
 }

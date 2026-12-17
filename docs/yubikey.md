@@ -35,6 +35,46 @@ Record both certificate SHA-256 hashes independently. Follow the
 both certificates. Keep the disk recovery secret separately from both
 signers. Neither device substitutes for that secret.
 
+## Sign a routine update on ZenOS
+
+The Framework profile imports [signing.nix](../os/signing.nix). Omit that
+module to build a system without the host signer and its PC/SC service.
+Use the Nix signer above to bootstrap the first release with this module,
+create installation media or change signing identities.
+
+After increasing the image version, build the portable update in Fedora.
+Keep a GC root outside the checkout until the transfer finishes.
+
+```sh
+nix build 'path:.#update' -o "$HOME/unsigned" --print-out-paths
+```
+
+On ZenOS, set `payload` to the printed store path inside the container.
+Copy into a new directory. Only sign a build you trust. The signer checks
+the release metadata and uses its own partition definitions and IPE policy,
+but the kernel, initrd, command line and OS contents come from the builder.
+
+```sh
+umask 077
+work=$(mktemp -d /var/tmp/zenos.XXXXXXXX)
+run0 machinectl copy-from dev "$payload" "$work/unsigned"
+```
+
+Disconnect from the network and connect only the current signing token.
+In a private terminal as your regular user, run
+
+```sh
+image-sign "$work/unsigned" "$work/release"
+image-update --check "$work/release"
+```
+
+Check the version and verity root before entering the PIN. Touch the key
+when it flashes. PC/SC starts on socket access and exits when idle. The
+signer matches the certificates and PCR key against `/run/image`, preserves
+the alternate identity and refuses a signer switch. Allow space in
+`/var/tmp` for the private snapshot, working copy and split release.
+Follow the [update precautions](operations.md#update) before installing.
+
 ## Updates and loss of a signer
 
 For a higher image version rebuild the signer and run

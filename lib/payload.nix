@@ -18,22 +18,7 @@ let
       builtins.stringLength prefix + 64 < 2048
     ) "The UKI command line would truncate the verity hash. Shorten boot.kernelParams.";
     pkgs.lib.escapeShellArg prefix;
-  partition =
-    type: role: suffix: extra:
-    pkgs.writeText "${type}.conf" ''
-      [Partition]
-      Type=${type}
-      Label=${release}${suffix}
-      Verity=${role}
-      VerityMatchKey=usr
-      SplitName=%t.%U
-      ${extra}
-    '';
-  definitions = pkgs.linkFarm "payload.d" {
-    "10-usr.conf" = partition "usr" "data" "" "CopyBlocks=/usr.raw";
-    "20-hash.conf" = partition "usr-verity" "hash" "_verity" "Minimize=best";
-    "30-signature.conf" = partition "usr-verity-sig" "signature" "_verity_sig" "";
-  };
+  definitions = import ./payload-definitions.nix { inherit pkgs release; };
   # Store paths inside EROFS and the initrds are for the target, just
   # as in Nixpkgs' repart and initrd builders. Keep the two builds separate
   # so changing the initrd or command line does not repack /usr.
@@ -73,18 +58,11 @@ let
         jq -erj 'map(.roothash) | unique | select(length == 1) | .[0]' \
           partitions.json > "$out/usrhash"
       '';
-  boot = component "boot" [ ] ''
+  boot = component "boot" [ pkgs.gnused ] ''
     mkdir "$out"
     hash=$(<"${partitions}/usrhash")
     [[ $hash =~ ^[a-f0-9]{64}$ ]]
-    cat > "$out/ipe" <<EOF
-    policy_name=image policy_version=1.0.0
-    DEFAULT action=ALLOW
-    DEFAULT op=KMODULE action=DENY
-    DEFAULT op=FIRMWARE action=DENY
-    op=KMODULE dmverity_roothash=sha256:$hash action=ALLOW
-    op=FIRMWARE dmverity_roothash=sha256:$hash action=ALLOW
-    EOF
+    sed "s/@hash@/$hash/g" ${./ipe.in} > "$out/ipe"
 
     cp ${UKI.Linux} "$out/linux"
     cp ${UKI.Initrd} "$out/initrd"
@@ -107,6 +85,16 @@ pkgs.lib.asserts.checkAssertWarn config.assertions config.warnings (
       partitions
       boot
     ];
-    passthru = { inherit partitions boot; };
+    passthru = {
+      inherit partitions boot;
+      # Portable data only. The Nix store links in the full payload do not
+      # resolve outside the builder, and an update needs no installer.
+      update = pkgs.runCommand "${release}-unsigned" { } ''
+        mkdir "$out"
+        cp --reflink=auto ${partitions}/{payload.raw,usrhash} \
+          ${boot}/{os-release,uname,cmdline,linux,initrd,stub.efi,boot.efi} "$out/"
+        if [[ -f ${boot}/fwupdx64.efi ]]; then cp ${boot}/fwupdx64.efi "$out/"; fi
+      '';
+    };
   }
 )
