@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   boot.kernelParams = [
+    "quiet"
     # Stop DMA through PCI bridges during the handoff to the IOMMU.
     "efi=disable_early_pci_dma"
     "intel_iommu=on"
