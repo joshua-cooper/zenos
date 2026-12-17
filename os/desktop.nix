@@ -79,6 +79,15 @@ in
       sushi.enable = true;
     };
     flatpak.enable = true;
+    printing = {
+      enable = true;
+      webInterface = false;
+      # Keep the scheduler private even from containers sharing host networking.
+      listenAddresses = [ ];
+      # CUPS can use temporary DNS-SD queues directly.
+      browsed.enable = false;
+    };
+    ipp-usb.enable = true;
     homed = {
       enable = true;
       settings.Home = {
@@ -121,6 +130,8 @@ in
     url = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     hash = "sha256-M3HdJQ5h2eFjNjAHP+/aFTzUQm9y9K+gwzc64uj+oDo=";
   };
+  # Avoid pulling in scanner drivers through ipp-usb.
+  hardware.sane.enable = false;
   programs.gnome-disks.enable = true;
   programs.bash.vteIntegration = true;
   environment.gnome.excludePackages = with pkgs; [
