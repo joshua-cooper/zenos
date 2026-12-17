@@ -10,7 +10,7 @@
       mkImage = import ./lib { inherit nixpkgs; };
       laptop = mkImage {
         id = "zenos";
-        version = "3";
+        version = "4";
         swapGiB = 128;
         modules = [
           ./os/recovery.nix
