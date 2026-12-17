@@ -76,6 +76,7 @@ in
       gnome-software.enable = true;
       gnome-user-share.enable = false;
       rygel.enable = false;
+      sushi.enable = true;
     };
     flatpak.enable = true;
     homed = {
@@ -123,12 +124,12 @@ in
   programs.bash.vteIntegration = true;
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
-    gnome-user-docs
     gnome-extensions-app
   ];
-  # Native portal file chooser and host terminal. Install other apps in Software.
+  # Keep Files, its preview service, desktop help and the terminal native.
   environment.systemPackages = with pkgs; [
     nautilus
     gnome-console
+    yelp
   ];
 }
