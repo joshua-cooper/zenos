@@ -16,6 +16,30 @@ in
     ./languages.nix
     ./network.nix
   ];
+  # Remote Login asks systemd to enable a system unit. Keep that opt-in
+  # under /run for this boot. Desktop Sharing uses the user's own config.
+  nixpkgs.overlays = [
+    (_: prev: {
+      gnome-remote-desktop = prev.gnome-remote-desktop.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          # The first boolean after the unit list is systemd's runtime flag.
+          file=src/grd-enable-service.c
+          sed -i '/{ unit, NULL },$/ { n; s/FALSE/bus_type == G_BUS_TYPE_SYSTEM/; }' "$file"
+          test "$(grep -c 'bus_type == G_BUS_TYPE_SYSTEM' "$file")" = 2
+        '';
+        # Settings writes the system user's local state under /var.
+        postInstall = (old.postInstall or "") + ''
+          sed -i '\|^d /etc/gnome-remote-desktop |d' "$out/lib/tmpfiles.d/gnome-remote-desktop-tmpfiles.conf"
+        '';
+      });
+    })
+  ];
+  # The configuration daemon invokes pkexec by name.
+  systemd.services.gnome-remote-desktop-configuration = {
+    overrideStrategy = "asDropin";
+    environment.PATH = lib.mkForce "${config.security.wrapperDir}:/usr/bin";
+  };
+
   system.stateVersion = "26.11";
   system.nixos = {
     distroId = "zenos";
@@ -72,7 +96,7 @@ in
       core-apps.enable = false;
       gnome-browser-connector.enable = false;
       gnome-initial-setup.enable = false;
-      gnome-remote-desktop.enable = false;
+      gnome-remote-desktop.enable = true;
       gnome-software.enable = true;
       gnome-user-share.enable = false;
       rygel.enable = false;
