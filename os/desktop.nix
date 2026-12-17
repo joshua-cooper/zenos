@@ -125,6 +125,12 @@ in
       alsa.enable = true;
     };
   };
+  # Default to manual brightness in the greeter and desktop sessions.
+  programs.dconf.profiles = lib.genAttrs [ "gdm" "user" ] (_: {
+    databases = [
+      { settings."org/gnome/settings-daemon/plugins/power".ambient-enabled = false; }
+    ];
+  });
   # colord would normally create this directory on startup.
   environment.etc.colord.source = pkgs.emptyDirectory;
   systemd.services.colord.serviceConfig.ConfigurationDirectoryMode = "0555";
