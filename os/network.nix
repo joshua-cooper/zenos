@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   networking = {
     networkmanager = {
@@ -19,6 +24,7 @@
     settings.publish.publish-addresses = lib.mkForce false;
   };
   environment.etc."avahi/services".source = pkgs.emptyDirectory;
+  systemd.services.avahi-daemon.serviceConfig.ConfigurationDirectoryMode = "0555";
   services.resolved.settings.Resolve = {
     MulticastDNS = false;
     LLMNR = false;
@@ -32,7 +38,10 @@
     };
     # DHCPv6 requests use multicast. The unicast reply to the client's
     # link-local address doesn't match an established connection.
-    zones.nixos-fw-default.services = [ "dhcpv6-client" "mdns" ];
+    zones.nixos-fw-default.services = [
+      "dhcpv6-client"
+      "mdns"
+    ];
     # NetworkManager selects this zone only while sharing a connection.
     # Forward client traffic, but omit SSH from the stock hotspot zone.
     zones.nm-shared = {
