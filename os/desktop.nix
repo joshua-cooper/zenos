@@ -105,6 +105,19 @@ in
     flatpak.enable = true;
     printing = {
       enable = true;
+      # OpenPrinting/cups#1751 (67dcee9f and e11ff1a9), fixed in 2.4.21.
+      # Parse the device URI instead of the end of the printer name.
+      package =
+        assert lib.assertMsg (
+          pkgs.cups.version == "2.4.20"
+        ) "CUPS changed. Remove the temporary queue backport for OpenPrinting/cups#1751.";
+        pkgs.cups.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace scheduler/ipp.c \
+              --replace-fail 'httpSeparateURI(HTTP_URI_CODING_ALL, ptr,' 'httpSeparateURI(HTTP_URI_CODING_ALL, device_uri_ptr,' \
+              --replace-fail 'cupsdSetDeviceURI(printer, ptr);' 'cupsdSetDeviceURI(printer, device_uri_ptr);'
+          '';
+        });
       webInterface = false;
       # Keep the scheduler private even from containers sharing host networking.
       listenAddresses = [ ];
