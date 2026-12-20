@@ -174,6 +174,7 @@ in
   environment.systemPackages = with pkgs; [
     nautilus
     gnome-console
+    wl-clipboard
     yelp
     # Register only the thumbnailer from Papers, already pulled in by Sushi.
     (pkgs.linkFarm "papers-thumbnailer" {
