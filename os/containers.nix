@@ -69,6 +69,14 @@ in
   # The kernel-specific build includes the BPF programs for managed user
   # namespaces and mounting layered OCI images in them.
   systemd.package = config.boot.kernelPackages.systemd;
+  # Prefer the desktop under contention while letting builds use idle capacity.
+  systemd.slices.machine = {
+    overrideStrategy = "asDropin";
+    sliceConfig = {
+      CPUWeight = 10;
+      IOWeight = 10;
+    };
+  };
   # tmpfiles seeds the volatile /etc, including nsswitch.conf.
   environment.pathsToLink = [ "/share/factory" ];
   systemd.additionalUpstreamSystemUnits = [
