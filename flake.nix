@@ -20,6 +20,7 @@
           ./os/containers.nix
           ./os/framework.nix
           ./os/signing.nix
+          ./os/passwords.nix
         ];
       };
     in
