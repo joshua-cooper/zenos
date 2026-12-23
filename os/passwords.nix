@@ -7,9 +7,13 @@ let
     config.permittedInsecurePackages = [ "python3.14-ecdsa-0.19.2" ];
   };
   agent = packages.trezor-agent.override {
-    libagent = packages.python3Packages.libagent.override {
-      pinentry-curses = pkgs.pinentry-gnome3;
-    };
+    libagent =
+      (packages.python3Packages.libagent.override {
+        pinentry-curses = pkgs.pinentry-gnome3;
+      }).overrideAttrs
+        (old: {
+          patches = (old.patches or [ ]) ++ [ ./trezor-pairing.patch ];
+        });
   };
 in
 {
