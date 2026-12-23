@@ -139,9 +139,12 @@ in
     };
   };
   # Default to manual brightness in the greeter and desktop sessions.
-  programs.dconf.profiles = lib.genAttrs [ "gdm" "user" ] (_: {
+  programs.dconf.profiles = lib.genAttrs [ "gdm" "user" ] (profile: {
     databases = [
       { settings."org/gnome/settings-daemon/plugins/power".ambient-enabled = false; }
+    ]
+    ++ lib.optionals (profile == "gdm") [
+      { settings."org/gnome/login-screen".logo = ""; }
     ];
   });
   # colord would normally create this directory on startup.
