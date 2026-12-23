@@ -179,6 +179,16 @@ in
   hardware.sane.enable = false;
   programs.gnome-disks.enable = true;
   programs.bash.vteIntegration = true;
+  programs.ssh = {
+    enableAskPassword = true;
+    askPassword = "${pkgs.openssh-askpass}/libexec/gtk-ssh-askpass";
+  };
+  # Let the socket start GCR after GNOME exports the display. Its child
+  # ssh-agent needs a graphical prompt for FIDO PINs.
+  systemd.user.services.gcr-ssh-agent = {
+    wantedBy = lib.mkForce [ ];
+    environment.SSH_ASKPASS = config.programs.ssh.askPassword;
+  };
   environment.gnome.excludePackages = with pkgs; [
     gnome-tour
     gnome-extensions-app
