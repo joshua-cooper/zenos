@@ -1,4 +1,7 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
+let
+  quitSplash = "-${config.boot.plymouth.package}/bin/plymouth quit";
+in
 {
   boot.kernelParams = [
     "quiet"
@@ -16,6 +19,20 @@
     "usbhid"
     "thunderbolt"
   ];
+  boot.plymouth = {
+    enable = true;
+    theme = "bgrt";
+    # Use the firmware framebuffer until the xe driver loads after switch-root.
+    extraConfig = "UseSimpledrm=1";
+    # Keep the firmware logo without the NixOS watermark.
+    logo = pkgs.runCommand "transparent.png" { } ''
+      ${pkgs.imagemagick}/bin/magick -size 1x1 xc:none png:"$out"
+    '';
+  };
+  # Both first-boot wizards need the text console.
+  boot.initrd.systemd.services.systemd-cryptenroll-firstboot.serviceConfig.ExecStartPre = quitSplash;
+  systemd.services.systemd-homed-firstboot.serviceConfig.ExecStartPre = quitSplash;
+
   hardware = {
     enableRedistributableFirmware = true;
     cpu.intel.updateMicrocode = true;
