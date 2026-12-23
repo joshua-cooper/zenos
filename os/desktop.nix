@@ -181,7 +181,18 @@ in
   programs.bash.vteIntegration = true;
   programs.ssh = {
     enableAskPassword = true;
-    askPassword = "${pkgs.openssh-askpass}/libexec/gtk-ssh-askpass";
+    askPassword = toString (
+      pkgs.writeShellScript "ssh-askpass" ''
+        export GI_TYPELIB_PATH=${
+          lib.makeSearchPath "lib/girepository-1.0" [
+            pkgs.gcr_4
+            pkgs.libnotify
+            pkgs.gdk-pixbuf
+          ]
+        }
+        exec ${pkgs.gjs}/bin/gjs -m ${./ssh-askpass.js} "$@"
+      ''
+    );
   };
   # Let the socket start GCR after GNOME exports the display. Its child
   # ssh-agent needs a graphical prompt for FIDO PINs.
