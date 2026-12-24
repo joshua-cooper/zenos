@@ -75,6 +75,11 @@ in
       };
       # PID 1 binds the firmware ID over the empty file at boot.
       machine-id.text = "";
+      # hostnamed creates the file on the first edit and replaces it atomically.
+      machine-info = {
+        source = "/var/lib/systemd/hostnamed/machine-info";
+        mode = "direct-symlink";
+      };
       # The rules directory is populated on verified, read-only storage.
       "tmpfiles.d/polkit-tmpfiles.conf" = lib.mkIf config.security.polkit.enable {
         source = "/dev/null";
@@ -87,6 +92,11 @@ in
   # NixOS points these daemons at /etc/static when using activation.
   systemd.services.systemd-localed.serviceConfig.UnsetEnvironment =
     "SYSTEMD_ETC_LOCALE_CONF SYSTEMD_ETC_VCONSOLE_CONF";
-  systemd.services.systemd-hostnamed.serviceConfig.UnsetEnvironment =
-    "SYSTEMD_ETC_HOSTNAME SYSTEMD_ETC_MACHINE_INFO";
+  systemd.services.systemd-hostnamed = {
+    environment.SYSTEMD_ETC_MACHINE_INFO = lib.mkForce config.environment.etc.machine-info.source;
+    serviceConfig = {
+      UnsetEnvironment = "SYSTEMD_ETC_HOSTNAME";
+      StateDirectory = "systemd/hostnamed";
+    };
+  };
 }
