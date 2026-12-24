@@ -3,6 +3,10 @@ let
   quitSplash = "-${config.boot.plymouth.package}/bin/plymouth quit";
 in
 {
+  environment.etc.machine-info.text = ''
+    PRETTY_HOSTNAME="Framework 13 Pro"
+  '';
+
   boot.kernelParams = [
     "quiet"
     # Stop DMA through PCI bridges during the handoff to the IOMMU.
