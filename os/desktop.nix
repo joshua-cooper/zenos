@@ -211,6 +211,7 @@ in
   environment.systemPackages = with pkgs; [
     nautilus
     gnome-console
+    restic
     wl-clipboard
     yelp
     # Register only the thumbnailer from Papers, already pulled in by Sushi.
